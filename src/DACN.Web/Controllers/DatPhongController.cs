@@ -16,8 +16,20 @@ namespace DACN.Web.Controllers;
 [Authorize]
 [Route("api/v1/dat-phong")]
 [ApiController]
-public class DatPhongController(DACNContext db, IAuditService auditService) : ControllerBase
+public class DatPhongController(DACNContext db, IAuditService auditService, GoiYDuLichService? aiService = null) : ControllerBase
 {
+    private async Task SafeScoreBookingRiskAsync(int maDatPhong)
+    {
+        if (aiService == null) return;
+        try
+        {
+            await aiService.ChamDiemVaLuuMotDonAsync(maDatPhong);
+        }
+        catch
+        {
+            // Không làm gián đoạn giao dịch chính nếu tác vụ AI phụ gặp sự cố
+        }
+    }
     [Authorize]
     [HttpGet]
     public async Task<ActionResult<ApiResponse<KetQuaPhanTrang<DatPhongDto>>>> DanhSach(
@@ -292,6 +304,8 @@ public class DatPhongController(DACNContext db, IAuditService auditService) : Co
 
             if (tx != null) await tx.CommitAsync();
 
+            await SafeScoreBookingRiskAsync(datPhong.MaId);
+
             await auditService.GhiNhanAsync(
                 hanhDong: "DAT_PHONG",
                 doiTuong: "DatPhong",
@@ -350,6 +364,7 @@ public class DatPhongController(DACNContext db, IAuditService auditService) : Co
         }
 
         await db.SaveChangesAsync();
+        await SafeScoreBookingRiskAsync(d.MaId);
 
         await auditService.GhiNhanAsync(
             hanhDong: "XAC_NHAN_DAT_PHONG",
@@ -416,6 +431,7 @@ public class DatPhongController(DACNContext db, IAuditService auditService) : Co
         }
 
         await db.SaveChangesAsync();
+        await SafeScoreBookingRiskAsync(d.MaId);
 
         await auditService.GhiNhanAsync(
             hanhDong: "HUY_DAT_PHONG",
@@ -533,6 +549,7 @@ public class DatPhongController(DACNContext db, IAuditService auditService) : Co
             }
         }
         await db.SaveChangesAsync();
+        await SafeScoreBookingRiskAsync(d.MaId);
 
         await auditService.GhiNhanAsync(
             hanhDong: "CHECK_IN",
@@ -585,6 +602,7 @@ public class DatPhongController(DACNContext db, IAuditService auditService) : Co
             }
         }
         await db.SaveChangesAsync();
+        await SafeScoreBookingRiskAsync(d.MaId);
 
         await auditService.GhiNhanAsync(
             hanhDong: "CHECK_OUT",

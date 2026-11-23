@@ -478,7 +478,7 @@ public partial class DACNContext : DbContext
             entity.Property(e => e.ThoiGianDuDoan)
                 .HasDefaultValueSql("(getdate())")
                 .HasColumnType("datetime");
-            entity.Property(e => e.XacSuatHuyPhong).HasColumnType("decimal(5, 4)");
+            entity.Property(e => e.XacSuatHuyPhong).HasColumnType("decimal(5, 2)");
 
             entity.HasOne(d => d.MaDatPhongNavigation).WithMany(p => p.DuDoanHuyPhongAis)
                 .HasForeignKey(d => d.MaDatPhong)

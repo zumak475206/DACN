@@ -283,7 +283,7 @@ GO
 CREATE TABLE [dbo].[DuDoanHuyPhong_AI](
 	[MaID] [int] IDENTITY(1,1) NOT NULL,
 	[MaDatPhong] [int] NOT NULL,
-	[XacSuatHuyPhong] [decimal](5, 4) NOT NULL,
+	[XacSuatHuyPhong] [decimal](5, 2) NOT NULL,
 	[MucDoRuiRo] [varchar](10) NOT NULL,
 	[YeuToChinh] [nvarchar](max) NULL,
 	[ThoiGianDuDoan] [datetime] NOT NULL,
@@ -846,8 +846,8 @@ SET IDENTITY_INSERT [dbo].[DuBaoNhuCauDatPhong_AI] OFF
 GO
 SET IDENTITY_INSERT [dbo].[DuDoanHuyPhong_AI] ON 
 
-INSERT [dbo].[DuDoanHuyPhong_AI] ([MaID], [MaDatPhong], [XacSuatHuyPhong], [MucDoRuiRo], [YeuToChinh], [ThoiGianDuDoan], [ThucTeDaHuy], [PhienBanMoHinh]) VALUES (1, 1, CAST(0.1200 AS Decimal(5, 4)), N'low', N'{"lead_time_days":15,"deposit_ratio":0.3,"channel":"web","user_tier":"Silver","comment":"Khách quen, đã đặt cọc đủ 30%"}', CAST(N'2026-11-07T01:13:38.480' AS DateTime), NULL, N'rule-based-v1')
-INSERT [dbo].[DuDoanHuyPhong_AI] ([MaID], [MaDatPhong], [XacSuatHuyPhong], [MucDoRuiRo], [YeuToChinh], [ThoiGianDuDoan], [ThucTeDaHuy], [PhienBanMoHinh]) VALUES (2, 2, CAST(0.7850 AS Decimal(5, 4)), N'high', N'{"lead_time_days":2,"deposit_ratio":0.0,"channel":"walk_in","user_tier":"New","comment":"Đặt gấp cận ngày, chưa thanh toán cọc"}', CAST(N'2026-11-07T01:13:38.480' AS DateTime), NULL, N'rule-based-v1')
+INSERT [dbo].[DuDoanHuyPhong_AI] ([MaID], [MaDatPhong], [XacSuatHuyPhong], [MucDoRuiRo], [YeuToChinh], [ThoiGianDuDoan], [ThucTeDaHuy], [PhienBanMoHinh]) VALUES (1, 1, CAST(12.00 AS Decimal(5, 2)), N'low', N'Đã đặt cọc đủ 30% (-8%); Khách thành viên uy tín (-8%); Áp mã Voucher ưu đãi (-5%)', CAST(N'2026-11-07T01:13:38.480' AS DateTime), 0, N'xai-10factor-v2')
+INSERT [dbo].[DuDoanHuyPhong_AI] ([MaID], [MaDatPhong], [XacSuatHuyPhong], [MucDoRuiRo], [YeuToChinh], [ThoiGianDuDoan], [ThucTeDaHuy], [PhienBanMoHinh]) VALUES (2, 2, CAST(78.50 AS Decimal(5, 2)), N'high', N'Chưa thanh toán tiền cọc (+30%); Quá hạn giữ chỗ chưa xác nhận (+15%); Khách từng có lịch sử hủy phòng (+14%)', CAST(N'2026-11-07T01:13:38.480' AS DateTime), 1, N'xai-10factor-v2')
 SET IDENTITY_INSERT [dbo].[DuDoanHuyPhong_AI] OFF
 GO
 SET IDENTITY_INSERT [dbo].[GoiYDiaDiemTheoMua_AI] ON 

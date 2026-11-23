@@ -455,6 +455,147 @@ public static class SchemaMigrationRunner
                 END
                 """;
             await db.Database.ExecuteSqlRawAsync(migration010Sql);
+
+            // 7. Migration 011: Nâng cấp DuDoanHuyPhong_AI (XacSuatHuyPhong DECIMAL(5,2))
+            const string migration011Sql = """
+                IF EXISTS (
+                    SELECT 1 FROM sys.columns 
+                    WHERE object_id = OBJECT_ID(N'[dbo].[DuDoanHuyPhong_AI]') AND name = N'XacSuatHuyPhong'
+                )
+                BEGIN
+                    ALTER TABLE [dbo].[DuDoanHuyPhong_AI] ALTER COLUMN [XacSuatHuyPhong] DECIMAL(5, 2) NOT NULL;
+                END;
+
+                UPDATE [dbo].[DuDoanHuyPhong_AI]
+                SET [XacSuatHuyPhong] = [XacSuatHuyPhong] * 100.0
+                WHERE [XacSuatHuyPhong] > 0 AND [XacSuatHuyPhong] <= 1.0;
+
+                IF EXISTS (SELECT 1 FROM [dbo].[ChiNhanh] WHERE [MaID] = 4)
+                   AND NOT EXISTS (SELECT 1 FROM [dbo].[LoaiPhong] WHERE [MaChiNhanh] = 4)
+                BEGIN
+                    INSERT INTO [dbo].[LoaiPhong] (
+                        [Ten], [DuongDanRutGon], [GiaCoBan], [SoNguoiLonToiDa], [SoTreEmToiDa],
+                        [DienTich_m2], [LoaiGiuong], [HuongNhin], [MoTa], [NoiDung],
+                        [DangHoatDong], [NgayTao], [MaChiNhanh]
+                    ) VALUES (
+                        N'GrandStay Superior Ocean View Vũng Tàu', 'grandstay-superior-ocean-view-vungtau',
+                        650000, 2, 1, 36, N'1 Giường King', N'Hướng biển Bãi Sau Thùy Vân',
+                        N'Ban công đón gió biển Bãi Sau Vũng Tàu, cách bãi tắm 1 phút đi bộ, cực hợp nghỉ dưỡng cuối tuần gần TP.HCM.',
+                        N'Phòng nghỉ hướng biển Vũng Tàu đầy đủ tiện nghi cao cấp.',
+                        1, GETDATE(), 4
+                    );
+                    DECLARE @NewLpVt INT = SCOPE_IDENTITY();
+                    UPDATE [dbo].[Phong] SET [MaLoaiPhong] = @NewLpVt WHERE [MaChiNhanh] = 4;
+                END;
+
+                IF EXISTS (SELECT 1 FROM [dbo].[ChiNhanh] WHERE [MaID] = 5)
+                   AND NOT EXISTS (SELECT 1 FROM [dbo].[LoaiPhong] WHERE [MaChiNhanh] = 5)
+                BEGIN
+                    INSERT INTO [dbo].[LoaiPhong] (
+                        [Ten], [DuongDanRutGon], [GiaCoBan], [SoNguoiLonToiDa], [SoTreEmToiDa],
+                        [DienTich_m2], [LoaiGiuong], [HuongNhin], [MoTa], [NoiDung],
+                        [DangHoatDong], [NgayTao], [MaChiNhanh]
+                    ) VALUES (
+                        N'Phòng Nghỉ Sinh Thái Củ Chi Eco', 'phong-nghi-sinh-thai-cu-chi-eco',
+                        450000, 2, 1, 30, N'1 Giường Queen', N'Hướng vườn cây xanh mát',
+                        N'Không gian sinh thái xanh mát tại An Nhơn Tây, Củ Chi, gần Địa đạo Bến Dược, lý tưởng cho chuyến dã ngoại cuối tuần.',
+                        N'Phòng nghỉ sinh thái yên tĩnh, thoáng đãng tại Củ Chi.',
+                        1, GETDATE(), 5
+                    );
+                    DECLARE @NewLpCc INT = SCOPE_IDENTITY();
+                    UPDATE [dbo].[Phong] SET [MaLoaiPhong] = @NewLpCc WHERE [MaChiNhanh] = 5;
+                    IF NOT EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [MaChiNhanh] = 5 AND [SoPhong] = 'CC-102')
+                        INSERT INTO [dbo].[Phong] ([MaLoaiPhong], [SoPhong], [Tang], [TrangThai], [TrangThaiVeSinh], [NgayTao], [MaChiNhanh])
+                        VALUES (@NewLpCc, 'CC-102', 1, 'Available', 'Clean', GETDATE(), 5);
+                END;
+
+                IF EXISTS (SELECT 1 FROM [dbo].[ChiNhanh] WHERE [MaID] = 6)
+                   AND NOT EXISTS (SELECT 1 FROM [dbo].[LoaiPhong] WHERE [MaChiNhanh] = 6)
+                BEGIN
+                    INSERT INTO [dbo].[LoaiPhong] (
+                        [Ten], [DuongDanRutGon], [GiaCoBan], [SoNguoiLonToiDa], [SoTreEmToiDa],
+                        [DienTich_m2], [LoaiGiuong], [HuongNhin], [MoTa], [NoiDung],
+                        [DangHoatDong], [NgayTao], [MaChiNhanh]
+                    ) VALUES (
+                        N'Deluxe Port City View Hải Phòng', 'deluxe-port-city-view-haiphong',
+                        900000, 2, 1, 38, N'1 Giường King', N'Hướng trung tâm Thành phố Cảng',
+                        N'Phòng nghỉ sang trọng ngay trung tâm TP. Hải Phòng, thuận tiện trải nghiệm Food Tour Đất Cảng và đi đảo Cát Bà.',
+                        N'Không gian hiện đại, tiện nghi chuẩn 4 sao tại Hải Phòng.',
+                        1, GETDATE(), 6
+                    );
+                    DECLARE @NewLpHp INT = SCOPE_IDENTITY();
+                    IF NOT EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [MaChiNhanh] = 6 AND [SoPhong] = 'HP-101')
+                        INSERT INTO [dbo].[Phong] ([MaLoaiPhong], [SoPhong], [Tang], [TrangThai], [TrangThaiVeSinh], [NgayTao], [MaChiNhanh])
+                        VALUES (@NewLpHp, 'HP-101', 1, 'Available', 'Clean', GETDATE(), 6);
+                    IF NOT EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [MaChiNhanh] = 6 AND [SoPhong] = 'HP-102')
+                        INSERT INTO [dbo].[Phong] ([MaLoaiPhong], [SoPhong], [Tang], [TrangThai], [TrangThaiVeSinh], [NgayTao], [MaChiNhanh])
+                        VALUES (@NewLpHp, 'HP-102', 1, 'Available', 'Clean', GETDATE(), 6);
+                END;
+
+                UPDATE [dbo].[LoaiPhong]
+                SET [Ten] = N'GrandStay Suite Family Resort',
+                    [LoaiGiuong] = N'2 Giường King',
+                    [HuongNhin] = N'Hướng biển hoàng hôn',
+                    [MoTa] = N'Không gian 65m² với 2 phòng ngủ riêng biệt, hồ bơi vô cực ngắm hoàng hôn biển đảo Phú Quốc.',
+                    [NoiDung] = N'Trải nghiệm đẳng cấp nghỉ dưỡng biển đảo tại Phú Quốc với đầy đủ tiện nghi 5 sao.'
+                WHERE [DuongDanRutGon] = 'grandstay-suite-family-resort-phuquoc' OR [MaID] = 6;
+
+                UPDATE [dbo].[LoaiPhong]
+                SET [Ten] = N'Pine Hill Retreat Superior',
+                    [LoaiGiuong] = N'1 Giường Queen gỗ sồi',
+                    [HuongNhin] = N'Hướng thung lũng đồi thông',
+                    [MoTa] = N'Phòng gỗ ấm áp nhìn ra thung lũng thông xanh mướt, yên tĩnh tuyệt đối để nghỉ ngơi đọc sách và săn mây.',
+                    [NoiDung] = N'Nghỉ dưỡng chữa lành tại vùng đồi thông Đà Lạt mộng mơ.'
+                WHERE [DuongDanRutGon] = 'pine-hill-retreat-superior-dalat' OR [MaID] = 7;
+
+                UPDATE [dbo].[LoaiPhong]
+                SET [Ten] = N'GrandStay Superior Ocean View Vũng Tàu',
+                    [LoaiGiuong] = N'1 Giường King',
+                    [HuongNhin] = N'Hướng biển Bãi Sau Thùy Vân',
+                    [MoTa] = N'Ban công đón gió biển Bãi Sau Vũng Tàu, cách bãi tắm 1 phút đi bộ, cực hợp nghỉ dưỡng cuối tuần gần TP.HCM.',
+                    [NoiDung] = N'Phòng nghỉ hướng biển Vũng Tàu đầy đủ tiện nghi cao cấp.'
+                WHERE [DuongDanRutGon] = 'grandstay-superior-ocean-view-vungtau' OR [MaID] = 8;
+
+                UPDATE [dbo].[LoaiPhong]
+                SET [Ten] = N'Phòng Nghỉ Sinh Thái Củ Chi Eco',
+                    [LoaiGiuong] = N'1 Giường Queen',
+                    [HuongNhin] = N'Hướng vườn cây xanh mát',
+                    [MoTa] = N'Không gian sinh thái xanh mát tại An Nhơn Tây, Củ Chi, gần Địa đạo Bến Dược, lý tưởng cho chuyến dã ngoại cuối tuần.',
+                    [NoiDung] = N'Phòng nghỉ sinh thái yên tĩnh, thoáng đãng tại Củ Chi.'
+                WHERE [DuongDanRutGon] = 'phong-nghi-sinh-thai-cu-chi-eco' OR [MaID] = 9;
+
+                UPDATE [dbo].[LoaiPhong]
+                SET [Ten] = N'Deluxe Port City View Hải Phòng',
+                    [LoaiGiuong] = N'1 Giường King',
+                    [HuongNhin] = N'Hướng trung tâm Thành phố Cảng',
+                    [MoTa] = N'Phòng nghỉ sang trọng ngay trung tâm TP. Hải Phòng, thuận tiện trải nghiệm Food Tour Đất Cảng và đi đảo Cát Bà.',
+                    [NoiDung] = N'Không gian hiện đại, tiện nghi chuẩn 4 sao tại Hải Phòng.'
+                WHERE [DuongDanRutGon] = 'deluxe-port-city-view-haiphong' OR [MaID] = 10;
+
+                UPDATE [dbo].[DatPhong]
+                SET [TenKhach] = N'Trần Minh Hoàng (OTA Booking)',
+                    [GhiChu] = N'Khách đặt qua kênh OTA giữ chỗ kỳ nghỉ dài ngày tại Phú Quốc, chưa thanh toán cọc'
+                WHERE [MaDatPhong] = N'BK-20261123-OTA01';
+
+                UPDATE [dbo].[DatPhong]
+                SET [TenKhach] = N'Đặng Thị Bích',
+                    [GhiChu] = N'Đặt qua điện thoại 2 phòng cuối tuần tại Đà Lạt, hẹn chuyển khoản cọc sau'
+                WHERE [MaDatPhong] = N'BK-20261123-PHN02';
+
+                UPDATE [dbo].[DatPhong]
+                SET [TenKhach] = N'Lê Quốc Bảo (Vũng Tàu Weekend)',
+                    [GhiChu] = N'Nghỉ dưỡng cuối tuần tại Vũng Tàu, xin xếp phòng tầng cao hướng biển'
+                WHERE [MaDatPhong] = N'BK-20261123-WEB03';
+
+                UPDATE [dbo].[NguoiDung]
+                SET [HoTen] = N'Lê Lễ Tân Phú Quốc'
+                WHERE [Email] = 'letan_phuquoc@hotel.com';
+
+                UPDATE [dbo].[NguoiDung]
+                SET [HoTen] = N'Đặng Lễ Tân Đà Lạt'
+                WHERE [Email] = 'letan_dalat@hotel.com';
+                """;
+            await db.Database.ExecuteSqlRawAsync(migration011Sql);
         }
         catch (Exception ex)
         {

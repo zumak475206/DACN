@@ -6,6 +6,7 @@
 @inject DACNContext Db
 @inject UserSessionService Session
 @inject IAuditService AuditService
+@inject GoiYDuLichService AiService
 @inject Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage.ProtectedLocalStorage LocalStorage
 @implements IDisposable
 
@@ -75,12 +76,12 @@
                     </p>
                 </div>
                 <div class="col-12 col-md-5">
-                    <label class="form-label small fw-bold">Mã xác nhận đặt phòng *</label>
-                    <input type="text" class="hotel-input w-100" placeholder="VD: DP-WEB-2611201530 hoặc #DP-0014" @bind="lookupBookingCode" />
+                    <label for="lookup-booking-code" class="form-label small fw-bold">Mã xác nhận đặt phòng *</label>
+                    <input id="lookup-booking-code" type="text" class="hotel-input w-100" placeholder="VD: DP-WEB-2611201530 hoặc #DP-0014" @bind="lookupBookingCode" @bind:event="oninput" @onkeydown="HandleLookupKeyDown" />
                 </div>
                 <div class="col-12 col-md-5">
-                    <label class="form-label small fw-bold">Số điện thoại hoặc Email đặt phòng *</label>
-                    <input type="text" class="hotel-input w-100" placeholder="VD: 0905123456 hoặc email@gmail.com" @bind="lookupContact" />
+                    <label for="lookup-contact-input" class="form-label small fw-bold">Số điện thoại hoặc Email đặt phòng *</label>
+                    <input id="lookup-contact-input" type="text" class="hotel-input w-100" placeholder="VD: 0905123456 hoặc email@gmail.com" @bind="lookupContact" @bind:event="oninput" @onkeydown="HandleLookupKeyDown" />
                 </div>
                 <div class="col-12 col-md-2">
                     <button type="button" class="hotel-btn hotel-btn-primary w-100 py-2 fw-bold" @onclick="LookupGuestBookingAsync">
@@ -186,16 +187,16 @@
                                     <div class="d-flex justify-content-end gap-1 flex-wrap">
                                         @if (b.Status == "da_xac_nhan" && b.Deposit <= 0)
                                         {
-                                            <button class="hotel-btn hotel-btn-primary py-1 px-2" style="font-size: 0.78rem;" @onclick="() => PayDepositOnlineAsync(b.Id)">
+                                            <button class="hotel-btn hotel-btn-primary py-1 px-2" style="font-size: 0.78rem;" disabled="@isProcessingAction" @onclick="() => PayDepositOnlineAsync(b.Id)">
                                                 <i class="bi bi-qr-code-scan me-1"></i> Đặt Cọc 30%
                                             </button>
                                         }
-                                        <button class="hotel-btn hotel-btn-outline py-1 px-2" style="font-size: 0.78rem;" @onclick="() => OpenInvoiceModalAsync(b.Id)">
+                                        <button class="hotel-btn hotel-btn-outline py-1 px-2" style="font-size: 0.78rem;" disabled="@isProcessingAction" @onclick="() => OpenInvoiceModalAsync(b.Id)">
                                             <i class="bi bi-receipt me-1"></i> Hóa đơn
                                         </button>
                                         @if (b.Status == "da_xac_nhan")
                                         {
-                                            <button class="hotel-btn hotel-btn-outline text-danger py-1 px-2" style="font-size: 0.78rem;" @onclick="() => CancelBookingAsync(b.Id)">
+                                            <button class="hotel-btn hotel-btn-outline text-danger py-1 px-2" style="font-size: 0.78rem;" disabled="@isProcessingAction" @onclick="() => OpenCancelConfirmModal(b)">
                                                 <i class="bi bi-x-circle me-1"></i> Hủy Phòng
                                             </button>
                                         }
@@ -209,6 +210,48 @@
         </div>
     </div>
 </div>
+
+@if (isCancelConfirmModalOpen && pendingCancelItem != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="background: rgba(0,0,0,0.55); z-index: 2550;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-exclamation-octagon-fill me-2"></i> Xác Nhận Hủy Đặt Phòng
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" aria-label="Đóng" @onclick="() => isCancelConfirmModalOpen = false"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="small text-dark mb-2">
+                        Quý khách đang yêu cầu hủy đơn đặt phòng <strong class="font-monospace text-danger">@pendingCancelItem.BookingCode</strong>
+                        (Hạng phòng: <strong>@pendingCancelItem.RoomType</strong> • Ngày nhận: <strong>@pendingCancelItem.Checkin</strong>).
+                    </p>
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="bi bi-info-circle-fill me-1"></i> Chính sách: Miễn phí hủy trực tuyến trước 48 giờ so với giờ nhận phòng (14:00) hoặc trong vòng 15 phút sau khi đặt.
+                    </div>
+                    <div class="mb-2">
+                        <label for="cancel-reason-input" class="form-label small fw-bold">Lý do hủy phòng (tùy chọn)</label>
+                        <input id="cancel-reason-input" type="text" class="hotel-input w-100" placeholder="VD: Thay đổi lịch công tác, đổi ngày đi..." @bind="cancelReasonInput" />
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mt-2">
+                        <button type="button" class="btn btn-sm btn-light border py-0 px-2" style="font-size: 0.74rem;" @onclick='() => cancelReasonInput = "Thay đổi lịch trình cá nhân"'>Thay đổi lịch trình</button>
+                        <button type="button" class="btn btn-sm btn-light border py-0 px-2" style="font-size: 0.74rem;" @onclick='() => cancelReasonInput = "Muốn đổi sang hạng phòng / chi nhánh khác"'>Đổi hạng phòng / chi nhánh</button>
+                        <button type="button" class="btn btn-sm btn-light border py-0 px-2" style="font-size: 0.74rem;" @onclick='() => cancelReasonInput = "Lo ngại thời tiết tại điểm đến"'>Lo ngại thời tiết</button>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary fw-semibold" @onclick="() => isCancelConfirmModalOpen = false">
+                        Giữ Lại Đơn Phòng
+                    </button>
+                    <button type="button" class="btn btn-danger fw-bold" @onclick="ConfirmCancelBookingAsync">
+                        <i class="bi bi-trash3-fill me-1"></i> Xác Nhận Hủy Đơn
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @if (isInvoiceModalOpen && selectedInvoice != null)
 {
@@ -380,6 +423,8 @@
 }
 
 @code {
+    private readonly System.Threading.SemaphoreSlim _dbLock = new(1, 1);
+    private bool isProcessingAction = false;
     private bool cancelSuccess = false;
     private bool depositSuccess = false;
     private string? actionErrorMessage;
@@ -494,6 +539,7 @@
 
     private async Task SendRecoveryOtpAsync()
     {
+        if (isProcessingAction) return;
         otpErrorMessage = null;
         inputOtp = "";
         var contact = (recoveryContact ?? "").Trim();
@@ -503,32 +549,42 @@
             return;
         }
 
-        var normalizedPhone = contact.Replace(" ", "").Replace("-", "").Replace(".", "").ToLowerInvariant();
-        var normalizedEmail = contact.ToLowerInvariant();
-
-        var hasBooking = await Db.DatPhongs.AnyAsync(b =>
-            (!string.IsNullOrWhiteSpace(b.EmailKhach) && b.EmailKhach.ToLower() == normalizedEmail)
-            || (!string.IsNullOrWhiteSpace(b.Sdtkhach) && b.Sdtkhach.Replace(" ", "").Replace("-", "").Replace(".", "").ToLower() == normalizedPhone));
-
-        if (!hasBooking)
+        isProcessingAction = true;
+        await _dbLock.WaitAsync();
+        try
         {
-            otpErrorMessage = "Không tìm thấy dữ liệu đặt phòng nào khớp với Số điện thoại / Email này.";
-            return;
+            var normalizedPhone = contact.Replace(" ", "").Replace("-", "").Replace(".", "").ToLowerInvariant();
+            var normalizedEmail = contact.ToLowerInvariant();
+
+            var hasBooking = await Db.DatPhongs.AnyAsync(b =>
+                (!string.IsNullOrWhiteSpace(b.EmailKhach) && b.EmailKhach.ToLower() == normalizedEmail)
+                || (!string.IsNullOrWhiteSpace(b.Sdtkhach) && b.Sdtkhach.Replace(" ", "").Replace("-", "").Replace(".", "").ToLower() == normalizedPhone));
+
+            if (!hasBooking)
+            {
+                otpErrorMessage = "Không tìm thấy dữ liệu đặt phòng nào khớp với Số điện thoại / Email này.";
+                return;
+            }
+
+            generatedOtp = Random.Shared.Next(100000, 999999).ToString();
+            otpExpiresAt = DateTime.UtcNow.AddMinutes(5);
+            otpSent = true;
+
+            await AuditService.GhiNhanAsync(
+                "YEU_CAU_OTP_KHOI_PHUC",
+                "DatPhong",
+                "0",
+                $"Khách yêu cầu OTP tra cứu đơn qua {contact}",
+                null,
+                contact,
+                "127.0.0.1",
+                true);
         }
-
-        generatedOtp = Random.Shared.Next(100000, 999999).ToString();
-        otpExpiresAt = DateTime.UtcNow.AddMinutes(5);
-        otpSent = true;
-
-        await AuditService.GhiNhanAsync(
-            "YEU_CAU_OTP_KHOI_PHUC",
-            "DatPhong",
-            "0",
-            $"Khách yêu cầu OTP tra cứu đơn qua {contact}",
-            null,
-            contact,
-            "127.0.0.1",
-            true);
+        finally
+        {
+            _dbLock.Release();
+            isProcessingAction = false;
+        }
     }
 
     private async Task VerifyRecoveryOtpAsync()
@@ -571,6 +627,7 @@
 
     private async Task LookupGuestBookingAsync()
     {
+        if (isProcessingAction) return;
         actionErrorMessage = null;
         cancelSuccess = false;
         depositSuccess = false;
@@ -583,42 +640,48 @@
             return;
         }
 
-        var normalizedPhone = contact.Replace(" ", "").Replace("-", "").Replace(".", "");
-
-        // Hỗ trợ tra cứu linh hoạt:
-        // 1. Mã chuẩn DP-WEB-...
-        // 2. Mã ngắn dạng #DP-0014, DP-14, hoặc số ID 14
-        // 3. 6 số cuối của mã đặt phòng (VD: 122038)
-        int? idCandidate = null;
-        if (code.StartsWith("#DP-") && int.TryParse(code.Substring(4), out int id1)) idCandidate = id1;
-        else if (code.StartsWith("DP-") && int.TryParse(code.Substring(3), out int id2)) idCandidate = id2;
-        else if (int.TryParse(code, out int id3) && id3 < 10000) idCandidate = id3;
-
-        var candidates = await Db.DatPhongs
-            .AsNoTracking()
-            .Include(b => b.ChiTietDatPhongs)
-                .ThenInclude(ct => ct.MaLoaiPhongNavigation)
-            .Where(b => b.MaDatPhong.ToUpper() == code
-                     || (idCandidate.HasValue && b.MaId == idCandidate.Value)
-                     || (code.Length >= 6 && b.MaDatPhong.EndsWith(code)))
-            .ToListAsync();
-
-        var match = candidates.FirstOrDefault(b =>
-            (!string.IsNullOrWhiteSpace(b.EmailKhach) && b.EmailKhach.Trim().ToLowerInvariant() == contact)
-            || (!string.IsNullOrWhiteSpace(b.Sdtkhach) && b.Sdtkhach.Replace(" ", "").Replace("-", "").Replace(".", "").ToLowerInvariant() == normalizedPhone));
-
-        if (match == null)
+        isProcessingAction = true;
+        await _dbLock.WaitAsync();
+        try
         {
-            verifiedGuestBookingId = null;
-            verifiedGuestContact = null;
-            myBookings.Clear();
-            actionErrorMessage = "Không tìm thấy đơn đặt phòng khớp với Mã đặt phòng và Thông tin liên hệ đã nhập.";
-            return;
-        }
+            var normalizedPhone = contact.Replace(" ", "").Replace("-", "").Replace(".", "");
 
-        verifiedGuestBookingId = match.MaId;
-        verifiedGuestContact = null;
-        await LoadMyBookingsAsync();
+            int? idCandidate = null;
+            if (code.StartsWith("#DP-") && int.TryParse(code.Substring(4), out int id1)) idCandidate = id1;
+            else if (code.StartsWith("DP-") && int.TryParse(code.Substring(3), out int id2)) idCandidate = id2;
+            else if (int.TryParse(code, out int id3) && id3 < 10000) idCandidate = id3;
+
+            var candidates = await Db.DatPhongs
+                .AsNoTracking()
+                .Include(b => b.ChiTietDatPhongs)
+                    .ThenInclude(ct => ct.MaLoaiPhongNavigation)
+                .Where(b => b.MaDatPhong.ToUpper() == code
+                         || (idCandidate.HasValue && b.MaId == idCandidate.Value)
+                         || (code.Length >= 6 && b.MaDatPhong.EndsWith(code)))
+                .ToListAsync();
+
+            var match = candidates.FirstOrDefault(b =>
+                (!string.IsNullOrWhiteSpace(b.EmailKhach) && b.EmailKhach.Trim().ToLowerInvariant() == contact)
+                || (!string.IsNullOrWhiteSpace(b.Sdtkhach) && b.Sdtkhach.Replace(" ", "").Replace("-", "").Replace(".", "").ToLowerInvariant() == normalizedPhone));
+
+            if (match == null)
+            {
+                verifiedGuestBookingId = null;
+                verifiedGuestContact = null;
+                myBookings.Clear();
+                actionErrorMessage = "Không tìm thấy đơn đặt phòng khớp với Mã đặt phòng và Thông tin liên hệ đã nhập.";
+                return;
+            }
+
+            verifiedGuestBookingId = match.MaId;
+            verifiedGuestContact = null;
+            await LoadMyBookingsCoreAsync();
+        }
+        finally
+        {
+            _dbLock.Release();
+            isProcessingAction = false;
+        }
     }
 
     private bool IsAuthorizedToAccessBooking(DatPhong booking)
@@ -653,6 +716,19 @@
     }
 
     private async Task LoadMyBookingsAsync()
+    {
+        await _dbLock.WaitAsync();
+        try
+        {
+            await LoadMyBookingsCoreAsync();
+        }
+        finally
+        {
+            _dbLock.Release();
+        }
+    }
+
+    private async Task LoadMyBookingsCoreAsync()
     {
         try
         {
@@ -702,8 +778,20 @@
             myBookings = dbList.Select(b =>
             {
                 var firstDetail = b.ChiTietDatPhongs.FirstOrDefault();
-                var roomName = firstDetail?.MaLoaiPhongNavigation?.Ten ?? "Deluxe Sea View (Hướng Biển)";
-                var guests = firstDetail?.MaLoaiPhongNavigation?.SoNguoiLonToiDa ?? 2;
+                var roomCount = Math.Max(1, b.ChiTietDatPhongs.Count);
+                var baseRoomName = firstDetail?.MaLoaiPhongNavigation?.Ten ?? "Deluxe Sea View (Hướng Biển)";
+                var roomName = roomCount > 1 ? $"{baseRoomName} (×{roomCount} phòng)" : baseRoomName;
+                var guests = (firstDetail?.MaLoaiPhongNavigation?.SoNguoiLonToiDa ?? 2) * roomCount;
+                if (!string.IsNullOrWhiteSpace(b.GhiChu))
+                {
+                    var adultsMatch = System.Text.RegularExpressions.Regex.Match(b.GhiChu, @"(\d+)\s*người lớn");
+                    var childrenMatch = System.Text.RegularExpressions.Regex.Match(b.GhiChu, @"(\d+)\s*trẻ em");
+                    if (adultsMatch.Success && int.TryParse(adultsMatch.Groups[1].Value, out var parsedAdults))
+                    {
+                        var parsedChildren = (childrenMatch.Success && int.TryParse(childrenMatch.Groups[1].Value, out var c)) ? c : 0;
+                        guests = parsedAdults + parsedChildren;
+                    }
+                }
                 var checkin = firstDetail?.NgayNhanPhongDuKien.ToString("dd/MM/yyyy") ?? b.NgayTao.ToLocalTime().ToString("dd/MM/yyyy");
                 var checkout = firstDetail?.NgayTraPhongDuKien.ToString("dd/MM/yyyy") ?? b.NgayTao.AddDays(1).ToLocalTime().ToString("dd/MM/yyyy");
                 var normStatus = StatusMapper.NormalizeDatPhongTrangThai(b.TrangThai);
@@ -734,8 +822,11 @@
 
     private async Task PayDepositOnlineAsync(int id)
     {
+        if (isProcessingAction) return;
         actionErrorMessage = null;
         depositSuccess = false;
+        isProcessingAction = true;
+        await _dbLock.WaitAsync();
         try
         {
             var booking = await Db.DatPhongs
@@ -745,6 +836,13 @@
             if (booking == null || !IsAuthorizedToAccessBooking(booking))
             {
                 actionErrorMessage = "Bạn không có quyền thao tác trên đơn đặt phòng này.";
+                return;
+            }
+
+            if (booking.TienDatCoc > 0)
+            {
+                depositSuccess = true;
+                await LoadMyBookingsCoreAsync();
                 return;
             }
 
@@ -769,6 +867,12 @@
 
             await Db.SaveChangesAsync();
 
+            try
+            {
+                await AiService.ChamDiemVaLuuMotDonAsync(booking.MaId);
+            }
+            catch { }
+
             await AuditService.GhiNhanAsync(
                 "DAT_COC_TRUC_TUYEN",
                 "DatPhong",
@@ -780,17 +884,25 @@
                 true);
 
             depositSuccess = true;
-            await LoadMyBookingsAsync();
+            await LoadMyBookingsCoreAsync();
         }
         catch (Exception ex)
         {
             actionErrorMessage = $"Không thể xử lý đặt cọc: {ex.Message}";
         }
+        finally
+        {
+            _dbLock.Release();
+            isProcessingAction = false;
+        }
     }
 
     private async Task OpenInvoiceModalAsync(int id)
     {
+        if (isProcessingAction) return;
         actionErrorMessage = null;
+        isProcessingAction = true;
+        await _dbLock.WaitAsync();
         try
         {
             var booking = await Db.DatPhongs
@@ -856,12 +968,47 @@
         {
             actionErrorMessage = $"Không thể tải chi tiết hóa đơn: {ex.Message}";
         }
+        finally
+        {
+            _dbLock.Release();
+            isProcessingAction = false;
+        }
     }
 
-    private async Task CancelBookingAsync(int id)
+    private bool isCancelConfirmModalOpen = false;
+    private MyBookingItem? pendingCancelItem;
+    private string cancelReasonInput = "Thay đổi lịch trình cá nhân";
+
+    private void OpenCancelConfirmModal(MyBookingItem item)
     {
+        pendingCancelItem = item;
+        cancelReasonInput = "Thay đổi lịch trình cá nhân";
+        isCancelConfirmModalOpen = true;
+    }
+
+    private async Task ConfirmCancelBookingAsync()
+    {
+        if (pendingCancelItem == null) return;
+        var targetId = pendingCancelItem.Id;
+        isCancelConfirmModalOpen = false;
+        await CancelBookingAsync(targetId, cancelReasonInput);
+    }
+
+    private async Task HandleLookupKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await LookupGuestBookingAsync();
+        }
+    }
+
+    private async Task CancelBookingAsync(int id, string? customReason = null)
+    {
+        if (isProcessingAction) return;
         actionErrorMessage = null;
         cancelSuccess = false;
+        isProcessingAction = true;
+        await _dbLock.WaitAsync();
         try
         {
             var booking = await Db.DatPhongs
@@ -895,7 +1042,9 @@
             }
 
             booking.TrangThai = "Cancelled";
-            booking.LyDoHuy = "Khách hàng yêu cầu hủy trực tuyến trên Cổng Khách Hàng";
+            booking.LyDoHuy = !string.IsNullOrWhiteSpace(customReason)
+                ? customReason.Trim()
+                : "Khách hàng yêu cầu hủy trực tuyến trên Cổng Khách Hàng";
             booking.NgayCapNhat = DateTime.UtcNow;
 
             foreach (var ct in booking.ChiTietDatPhongs)
@@ -915,19 +1064,30 @@
 
             await Db.SaveChangesAsync();
 
+            try
+            {
+                await AiService.ChamDiemVaLuuMotDonAsync(booking.MaId);
+            }
+            catch { }
+
             await AuditService.GhiNhanAsync(
                 "HUY_DAT_PHONG_WEB",
                 "DatPhong",
                 booking.MaId.ToString(),
-                $"Khách hàng hủy đơn đặt phòng {booking.MaDatPhong} trên Cổng Khách Hàng",
+                $"Khách hàng hủy đơn đặt phòng {booking.MaDatPhong} trên Cổng Khách Hàng. Lý do: {booking.LyDoHuy}",
                 Session.CurrentUser.IsLoggedIn ? Session.CurrentUser.Id : null,
                 booking.EmailKhach,
                 "127.0.0.1",
                 true);
 
             cancelSuccess = true;
-            await LoadMyBookingsAsync();
+            await LoadMyBookingsCoreAsync();
         }
         catch { }
+        finally
+        {
+            _dbLock.Release();
+            isProcessingAction = false;
+        }
     }
 }

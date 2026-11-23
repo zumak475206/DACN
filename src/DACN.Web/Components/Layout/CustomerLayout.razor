@@ -10,7 +10,7 @@
 <div class="customer-portal-wrapper">
     <!-- 1. HEADER PHONG CÁCH BOOKING.COM & AI TRAVEL -->
     <header class="customer-header sticky-top" style="background: #003B95; color: white;">
-        <div class="container">
+        <div class="container-xxl px-3 px-xl-4">
             <!-- Top bar: Tiền tệ VND, Quốc gia, Thông tin liên hệ -->
             <div class="d-flex align-items-center justify-content-between py-2 border-bottom" style="border-color: rgba(255,255,255,0.15) !important; font-size: 0.82rem;">
                 <div class="d-flex align-items-center gap-3">
@@ -29,80 +29,80 @@
             </div>
 
             <!-- Navbar chính -->
-            <nav class="navbar navbar-expand-lg navbar-dark py-2">
-                <a class="navbar-brand d-flex align-items-center gap-2" href="">
-                    <div style="width: 40px; height: 40px; border-radius: 8px; background: #FFB700; color: #003B95; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 900;">
+            <nav class="navbar navbar-expand-xl navbar-dark py-2">
+                <a class="navbar-brand d-flex align-items-center gap-2 flex-shrink-0 me-2" href="">
+                    <div style="width: 38px; height: 38px; border-radius: 8px; background: #FFB700; color: #003B95; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 900;">
                         <i class="bi bi-luggage-fill"></i>
                     </div>
                     <div>
-                        <div class="fw-bold fs-4 text-white" style="letter-spacing: -0.5px; line-height: 1.1;">BookingStay<span style="color: #FFB700;">.AI</span></div>
-                        <small style="color: #93C5FD; font-size: 0.7rem; letter-spacing: 0.5px;">ĐẶT PHÒNG & ĐI MUÔN NƠI CÙNG AI</small>
+                        <div class="fw-bold fs-4 text-white text-nowrap" style="letter-spacing: -0.5px; line-height: 1.1;">BookingStay<span style="color: #FFB700;">.AI</span></div>
+                        <small class="d-block text-nowrap" style="color: #93C5FD; font-size: 0.65rem; letter-spacing: 0.4px;">ĐẶT PHÒNG & ĐI MUÔN NƠI CÙNG AI</small>
                     </div>
                 </a>
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#customerNav">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#customerNav" aria-label="Mở menu điều hướng">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
                 <div class="collapse navbar-collapse justify-content-between" id="customerNav">
                     <!-- Các pill điều hướng kiểu Booking.com -->
-                    <ul class="navbar-nav mx-auto gap-1 gap-lg-2 fw-semibold align-items-lg-center mt-2 mt-lg-0" style="font-size: 0.9rem;">
+                    <ul class="navbar-nav mx-auto gap-1 fw-semibold align-items-xl-center mt-2 mt-xl-0 flex-nowrap" style="font-size: 0.84rem;">
                         <li class="nav-item">
-                            <NavLink class="nav-link booking-nav-pill px-3 py-1 text-white" href="" Match="NavLinkMatch.All">
-                                <i class="bi bi-buildings me-1"></i> Lưu trú & Khách sạn
+                            <NavLink class="nav-link booking-nav-pill px-2 py-1 text-white text-nowrap" href="" Match="NavLinkMatch.All">
+                                <i class="bi bi-buildings me-1"></i>Lưu trú & Khách sạn
                             </NavLink>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link booking-nav-pill px-3 py-1 text-white" href="/#ai-goi-y">
-                                <i class="bi bi-stars text-warning me-1"></i> AI Gợi Ý Điểm Đến
+                            <a class="nav-link booking-nav-pill px-2 py-1 text-white text-nowrap" href="/#ai-goi-y">
+                                <i class="bi bi-stars text-warning me-1"></i>AI Gợi Ý Điểm Đến
                             </a>
                         </li>
                         <li class="nav-item">
-                            <NavLink class="nav-link booking-nav-pill px-3 py-1 text-white" href="rooms">
-                                <i class="bi bi-door-open me-1"></i> Tìm Phòng & Giá
+                            <NavLink class="nav-link booking-nav-pill px-2 py-1 text-white text-nowrap" href="rooms">
+                                <i class="bi bi-door-open me-1"></i>Tìm Phòng & Giá
                             </NavLink>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link booking-nav-pill px-3 py-1 text-white" href="/#diem-check-in">
-                                <i class="bi bi-camera me-1"></i> Điểm Check-in Sống Ảo
+                            <a class="nav-link booking-nav-pill px-2 py-1 text-white text-nowrap" href="/#diem-check-in">
+                                <i class="bi bi-camera me-1"></i>Điểm Check-in Sống Ảo
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link booking-nav-pill px-3 py-1 text-warning fw-bold" href="/#uu-dai">
-                                <i class="bi bi-tag-fill me-1"></i> Ưu Đãi & Voucher
+                            <a class="nav-link booking-nav-pill px-2 py-1 text-warning fw-bold text-nowrap" href="/#uu-dai">
+                                <i class="bi bi-tag-fill me-1"></i>Ưu Đãi & Voucher
                             </a>
                         </li>
                         <li class="nav-item">
-                            <NavLink class="nav-link booking-nav-pill px-3 py-1 text-white" href="my-bookings">
-                                <i class="bi bi-ticket-perforated text-warning me-1"></i> Đơn Của Tôi
+                            <NavLink class="nav-link booking-nav-pill px-2 py-1 text-white text-nowrap" href="my-bookings">
+                                <i class="bi bi-ticket-perforated text-warning me-1"></i>Đơn Của Tôi
                             </NavLink>
                         </li>
                     </ul>
 
-                    <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+                    <div class="d-flex align-items-center gap-2 mt-3 mt-xl-0 flex-shrink-0">
                         @if (Session.CurrentUser.IsLoggedIn)
                         {
                             @if (Session.CurrentUser.Role != "Customer")
                             {
-                                <button type="button" @onclick="GoToStaffDashboard" class="btn btn-warning fw-bold py-1 px-3 text-dark d-flex align-items-center gap-1 shadow-sm" style="font-size: 0.84rem; border-radius: 999px;">
+                                <button type="button" @onclick="GoToStaffDashboard" class="btn btn-warning fw-bold py-1 px-3 text-dark d-flex align-items-center gap-1 shadow-sm text-nowrap flex-shrink-0" style="font-size: 0.82rem; border-radius: 999px;">
                                     <i class="bi bi-speedometer2"></i>
                                     <span>Quản Trị Hệ Thống</span>
                                 </button>
                             }
 
-                            <div class="position-relative">
-                                <button class="btn btn-light border-0 py-1 px-3 d-flex align-items-center gap-2 shadow-sm"
+                            <div class="position-relative flex-shrink-0">
+                                <button class="btn btn-light border-0 py-1 px-2 d-flex align-items-center gap-2 shadow-sm text-nowrap"
                                         type="button"
                                         @onclick="ToggleUserMenu"
                                         style="border-radius: 999px;">
-                                    <div style="width: 28px; height: 28px; border-radius: 50%; background: #003B95; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold;">
+                                    <div class="flex-shrink-0" style="width: 28px; height: 28px; border-radius: 50%; background: #003B95; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: bold;">
                                         @Session.CurrentUser.HoTen.Substring(0, Math.Min(2, Session.CurrentUser.HoTen.Length)).ToUpper()
                                     </div>
-                                    <span class="small fw-bold text-dark">@Session.CurrentUser.HoTen</span>
-                                    <span class="badge @(Session.CurrentUser.Role == "Customer" ? "bg-primary" : "bg-warning text-dark") rounded-pill" style="font-size: 0.68rem;">
+                                    <span class="small fw-bold text-dark text-truncate" style="max-width: 140px;" title="@Session.CurrentUser.HoTen">@Session.CurrentUser.HoTen</span>
+                                    <span class="badge @(Session.CurrentUser.Role == "Customer" ? "bg-primary" : "bg-warning text-dark") rounded-pill flex-shrink-0" style="font-size: 0.68rem;">
                                         @Session.CurrentUser.RoleShortBadge
                                     </span>
-                                    <i class="bi @(isUserMenuOpen ? "bi-chevron-up" : "bi-chevron-down") text-dark" style="font-size: 0.75rem;"></i>
+                                    <i class="bi @(isUserMenuOpen ? "bi-chevron-up" : "bi-chevron-down") text-dark flex-shrink-0" style="font-size: 0.75rem;"></i>
                                 </button>
 
                                 @if (isUserMenuOpen)
@@ -144,15 +144,15 @@
                         }
                         else
                         {
-                            <a href="my-bookings" class="btn btn-warning fw-bold text-dark py-1 px-3 d-flex align-items-center gap-1 shadow-sm" style="font-size: 0.86rem; border-radius: 6px;">
+                            <a href="my-bookings" class="btn btn-warning fw-bold text-dark py-1 px-3 d-flex align-items-center gap-1 shadow-sm text-nowrap" style="font-size: 0.84rem; border-radius: 6px;">
                                 <i class="bi bi-search"></i>
                                 <span>Tra Cứu Đơn</span>
                             </a>
-                            <a href="register" class="btn btn-outline-light fw-bold py-1 px-3 d-flex align-items-center gap-1" style="font-size: 0.88rem; border-radius: 6px;">
+                            <a href="register" class="btn btn-outline-light fw-bold py-1 px-3 d-flex align-items-center gap-1 text-nowrap" style="font-size: 0.86rem; border-radius: 6px;">
                                 <i class="bi bi-person-plus"></i>
                                 <span>Đăng ký</span>
                             </a>
-                            <a href="login" class="btn btn-light fw-bold text-primary py-1 px-3 d-flex align-items-center gap-2" style="font-size: 0.88rem; border-radius: 6px;">
+                            <a href="login" class="btn btn-light fw-bold text-primary py-1 px-3 d-flex align-items-center gap-2 text-nowrap" style="font-size: 0.86rem; border-radius: 6px;">
                                 <i class="bi bi-person-circle"></i>
                                 <span>Đăng nhập</span>
                             </a>
@@ -239,7 +239,7 @@
                             <small style="font-size: 0.72rem; opacity: 0.9;">Gợi ý theo Ngân sách • Gu sống ảo • Mùa đẹp nhất</small>
                         </div>
                     </div>
-                    <button class="btn btn-sm btn-link text-white p-0" @onclick="() => isChatOpen = false">
+                    <button type="button" class="btn btn-sm btn-link text-white p-0" aria-label="Đóng cửa sổ tư vấn AI" @onclick="() => isChatOpen = false">
                         <i class="bi bi-x-lg fs-5"></i>
                     </button>
                 </div>
@@ -337,16 +337,17 @@
 
                 <div class="p-2 border-top bg-white d-flex gap-2">
                     <input type="text" class="hotel-input flex-grow-1" style="font-size: 0.84rem; padding: 0.4rem 0.7rem;" 
+                           aria-label="Nhập câu hỏi tư vấn du lịch"
                            placeholder="VD: Đi đâu 3 triệu cảnh đẹp sống ảo..." 
                            @bind="chatInput" @bind:event="oninput" @onkeydown="HandleChatKeyDown" />
-                    <button class="hotel-btn hotel-btn-ai py-1 px-3" style="font-size: 0.85rem;" @onclick="SendChatMessage">
+                    <button type="button" class="hotel-btn hotel-btn-ai py-1 px-3" style="font-size: 0.85rem;" aria-label="Gửi tin nhắn" @onclick="SendChatMessage">
                         <i class="bi bi-send-fill"></i>
                     </button>
                 </div>
             </div>
         }
 
-        <button class="btn-floating-ai shadow-lg" @onclick="() => isChatOpen = !isChatOpen" title="Hỏi trợ lý AI tư vấn điểm đến & đặt phòng">
+        <button type="button" class="btn-floating-ai shadow-lg" @onclick="() => isChatOpen = !isChatOpen" title="Hỏi trợ lý AI tư vấn điểm đến & đặt phòng" aria-label="Hỏi trợ lý AI tư vấn điểm đến và đặt phòng">
             <i class="bi @(isChatOpen ? "bi-x-lg" : "bi-stars") fs-4 text-white"></i>
         </button>
     </div>
@@ -422,6 +423,7 @@
         border-radius: 999px;
         border: 1px solid transparent;
         transition: all 0.15s ease;
+        white-space: nowrap !important;
     }
     .booking-nav-pill:hover, .booking-nav-pill.active {
         background: rgba(255, 255, 255, 0.15);

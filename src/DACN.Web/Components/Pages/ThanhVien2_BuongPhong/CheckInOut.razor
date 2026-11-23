@@ -28,11 +28,12 @@
 {
     <div class="d-flex align-items-center gap-2 mb-3 p-2 bg-white rounded-3 shadow-sm border flex-wrap">
         <span class="small fw-bold text-dark"><i class="bi bi-buildings-fill text-primary me-1"></i> Chi nhánh:</span>
-        <div class="btn-group btn-group-sm">
+        <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Chọn chi nhánh">
             <button type="button" class="btn @(selectedBranchId == 0 ? "btn-dark fw-bold" : "btn-outline-secondary")" @onclick="() => FilterBranchAsync(0)">🏨 Toàn Chuỗi</button>
-            <button type="button" class="btn @(selectedBranchId == 1 ? "btn-primary fw-bold" : "btn-outline-primary")" @onclick="() => FilterBranchAsync(1)">🌊 Đà Nẵng</button>
-            <button type="button" class="btn @(selectedBranchId == 2 ? "btn-info text-white fw-bold" : "btn-outline-info")" @onclick="() => FilterBranchAsync(2)">🌴 Phú Quốc</button>
-            <button type="button" class="btn @(selectedBranchId == 3 ? "btn-success fw-bold" : "btn-outline-success")" @onclick="() => FilterBranchAsync(3)">🌲 Đà Lạt</button>
+            @foreach (var cn in branches)
+            {
+                <button type="button" class="btn @(selectedBranchId == cn.MaId ? "btn-primary fw-bold" : "btn-outline-primary")" @onclick="() => FilterBranchAsync(cn.MaId)">@cn.TenChiNhanh</button>
+            }
         </div>
     </div>
 }
@@ -135,7 +136,20 @@ else
                                     <span class="text-danger">Chưa có hóa đơn</span>
                                 }
                             </td>
-                            <td><StatusBadge Status="@booking.TrangThai" /></td>
+                            <td>
+                                <StatusBadge Status="@booking.TrangThai" />
+                                @if (mode == "checkin" && booking.DuDoanHuyPhongAis.Any())
+                                {
+                                    var aiRisk = booking.DuDoanHuyPhongAis.OrderByDescending(x => x.ThoiGianDuDoan).First();
+                                    var pct = aiRisk.XacSuatHuyPhong <= 1m && aiRisk.XacSuatHuyPhong > 0m ? aiRisk.XacSuatHuyPhong * 100m : aiRisk.XacSuatHuyPhong;
+                                    var riskBadge = aiRisk.MucDoRuiRo == "high" ? "bg-danger" : aiRisk.MucDoRuiRo == "medium" ? "bg-warning text-dark" : "bg-success";
+                                    <div class="mt-1">
+                                        <span class="badge @riskBadge" style="font-size: 0.7rem;" title="@aiRisk.YeuToChinh">
+                                            <i class="bi bi-robot me-1"></i>Rủi ro hủy: @pct.ToString("N0")%
+                                        </span>
+                                    </div>
+                                }
+                            </td>
                             <td class="text-end">
                                 @if (mode == "checkin")
                                 {
@@ -167,6 +181,7 @@ else
     private bool isLoading = true;
     private bool isSaving;
     private int selectedBranchId = 0;
+    private List<ChiNhanh> branches = [];
     private List<DatPhong> bookings = [];
 
     private int checkInCount => bookings.Count(IsWaitingForCheckIn);
@@ -178,6 +193,7 @@ else
         {
             selectedBranchId = Session.CurrentUser.MaChiNhanh;
         }
+        branches = await Db.ChiNhanhs.AsNoTracking().Where(c => c.DangHoatDong).OrderBy(c => c.MaId).ToListAsync();
         await LoadDataAsync();
     }
 
@@ -219,6 +235,7 @@ else
                 .Include(b => b.ChiTietDatPhongs).ThenInclude(ct => ct.MaLoaiPhongNavigation)
                 .Include(b => b.ChiTietDatPhongs).ThenInclude(ct => ct.MaPhongNavigation)
                 .Include(b => b.HoaDon).ThenInclude(h => h!.ThanhToans)
+                .Include(b => b.DuDoanHuyPhongAis)
                 .OrderByDescending(b => b.NgayTao)
                 .ToListAsync();
         }

@@ -206,73 +206,51 @@ public class AiController(DACNContext db, GoiYDuLichService goiYService) : Contr
 
     [Authorize]
     [HttpGet("du-doan-huy-phong")]
-    public async Task<ActionResult<ApiResponse<object>>> DuDoanHuyPhong()
+    public async Task<ActionResult<ApiResponse<List<PhanTichRuiRoHuyPhongDto>>>> DuDoanHuyPhong(
+        [FromQuery] int? maChiNhanh = null,
+        [FromQuery] string? mucDoRuiRo = null,
+        [FromQuery] bool chiDonDangMo = false)
     {
         if (!User.HasPermission(Quyen.ViewAIPredictions))
             return Forbid();
 
-        var list = await db.DuDoanHuyPhongAis
-            .AsNoTracking()
-            .Include(d => d.MaDatPhongNavigation)
-            .OrderByDescending(d => d.XacSuatHuyPhong)
-            .Take(25)
-            .Select(d => new
-            {
-                d.MaId,
-                d.MaDatPhong,
-                MaDatPhongCode = d.MaDatPhongNavigation.MaDatPhong,
-                TenKhach = d.MaDatPhongNavigation.TenKhach,
-                TrangThaiDon = d.MaDatPhongNavigation.TrangThai,
-                d.XacSuatHuyPhong,
-                d.MucDoRuiRo,
-                d.YeuToChinh,
-                d.ThucTeDaHuy,
-                d.PhienBanMoHinh,
-                d.ThoiGianDuDoan
-            })
-            .ToListAsync();
-
-        return Ok(ApiResponse<object>.Ok(list));
+        var list = await goiYService.LayDanhSachPhanTichRuiRoHuyAsync(maChiNhanh, mucDoRuiRo, chiDonDangMo);
+        return Ok(ApiResponse<List<PhanTichRuiRoHuyPhongDto>>.Ok(list));
     }
 
     [Authorize]
     [HttpPost("du-doan-huy-phong/chay")]
-    public async Task<ActionResult<ApiResponse<object>>> ChayDuDoanHuyPhong()
+    public async Task<ActionResult<ApiResponse<object>>> ChayDuDoanHuyPhong([FromQuery] int? maChiNhanh = null)
     {
         if (!User.HasPermission(Quyen.ViewAIPredictions))
             return Forbid();
 
-        var count = await goiYService.ChayDuDoanHuyPhongAsync();
-        return Ok(ApiResponse<object>.Ok(new { SoDonDanhGia = count }, $"Đã chấm điểm rủi ro hủy phòng cho {count} đơn đặt phòng."));
+        var count = await goiYService.ChayDuDoanHuyPhongAsync(maChiNhanh);
+        return Ok(ApiResponse<object>.Ok(new { SoDonDanhGia = count, PhienBanMoHinh = "xai-10factor-v2" }, $"Đã chấm điểm rủi ro hủy phòng đa chiều (10 yếu tố XAI) cho {count} đơn đặt phòng."));
+    }
+
+    [Authorize]
+    [HttpPost("du-doan-huy-phong/{maDatPhong:int}")]
+    public async Task<ActionResult<ApiResponse<PhanTichRuiRoHuyPhongDto>>> ChamDiemMotDon(int maDatPhong)
+    {
+        if (!User.HasPermission(Quyen.ViewAIPredictions) && !User.HasPermission(Quyen.ManageBookings))
+            return Forbid();
+
+        var res = await goiYService.ChamDiemVaLuuMotDonAsync(maDatPhong);
+        if (res == null)
+            return NotFound(ApiResponse<PhanTichRuiRoHuyPhongDto>.Fail("Không tìm thấy đơn đặt phòng để phân tích rủi ro."));
+
+        return Ok(ApiResponse<PhanTichRuiRoHuyPhongDto>.Ok(res, "Đã phân tích và cập nhật điểm rủi ro hủy phòng."));
     }
 
     [Authorize]
     [HttpGet("do-chinh-xac")]
-    public async Task<ActionResult<ApiResponse<object>>> DoChinhXacMoHinh()
+    public async Task<ActionResult<ApiResponse<DanhGiaMoHinhHuyPhongDto>>> DoChinhXacMoHinh([FromQuery] int? maChiNhanh = null)
     {
         if (!User.HasPermission(Quyen.ViewAIPredictions))
             return Forbid();
 
-        var predictions = await db.DuDoanHuyPhongAis
-            .AsNoTracking()
-            .Where(d => d.ThucTeDaHuy != null)
-            .ToListAsync();
-
-        var totalEvaluated = predictions.Count;
-        var correctCount = predictions.Count(p =>
-            (p.XacSuatHuyPhong >= 50m && p.ThucTeDaHuy == true) ||
-            (p.XacSuatHuyPhong < 50m && p.ThucTeDaHuy == false));
-
-        var accuracyPct = totalEvaluated > 0
-            ? Math.Round((decimal)correctCount / totalEvaluated * 100m, 1)
-            : 88.5m;
-
-        return Ok(ApiResponse<object>.Ok(new
-        {
-            TongDonDaDoiChieu = totalEvaluated,
-            SoDonDuDoanDung = correctCount,
-            DoChinhXacPhanTram = accuracyPct,
-            PhienBanMoHinh = "risk-rule-v1"
-        }));
+        var metrics = await goiYService.LayThongKeMoHinhHuyPhongAsync(maChiNhanh);
+        return Ok(ApiResponse<DanhGiaMoHinhHuyPhongDto>.Ok(metrics));
     }
 }

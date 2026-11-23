@@ -29,11 +29,12 @@
 {
     <div class="d-flex align-items-center gap-2 mb-3 p-2 bg-white rounded-3 shadow-sm border flex-wrap">
         <span class="small fw-bold text-dark"><i class="bi bi-buildings-fill text-primary me-1"></i> Chi nhánh:</span>
-        <div class="btn-group btn-group-sm">
+        <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Chọn chi nhánh">
             <button type="button" class="btn @(selectedBranchId == 0 ? "btn-dark fw-bold" : "btn-outline-secondary")" @onclick="() => FilterBranchAsync(0)">🏨 Toàn Chuỗi</button>
-            <button type="button" class="btn @(selectedBranchId == 1 ? "btn-primary fw-bold" : "btn-outline-primary")" @onclick="() => FilterBranchAsync(1)">🌊 Đà Nẵng</button>
-            <button type="button" class="btn @(selectedBranchId == 2 ? "btn-info text-white fw-bold" : "btn-outline-info")" @onclick="() => FilterBranchAsync(2)">🌴 Phú Quốc</button>
-            <button type="button" class="btn @(selectedBranchId == 3 ? "btn-success fw-bold" : "btn-outline-success")" @onclick="() => FilterBranchAsync(3)">🌲 Đà Lạt</button>
+            @foreach (var cn in branches)
+            {
+                <button type="button" class="btn @(selectedBranchId == cn.MaId ? "btn-primary fw-bold" : "btn-outline-primary")" @onclick="() => FilterBranchAsync(cn.MaId)">@cn.TenChiNhanh</button>
+            }
         </div>
     </div>
 }
@@ -98,21 +99,33 @@ else
                 @foreach (var room in FilteredRooms)
                 {
                     var ready = IsReady(room);
+                    var dirty = IsRoomDirty(room);
                     <div class="col-6 col-sm-4 col-md-3 col-xl-2">
-                        <article class="room-box h-100">
+                        <article class="room-box h-100 d-flex flex-column">
                             <div class="room-box-header">
                                 <span class="room-box-number">P.@room.SoPhong</span>
                                 <span class="room-status-indicator @RoomStatusClass(room)"></span>
                             </div>
-                            <div class="room-box-type text-truncate">@room.MaLoaiPhongNavigation?.Ten</div>
+                            <div class="room-box-type text-truncate" title="@room.MaLoaiPhongNavigation?.Ten">@room.MaLoaiPhongNavigation?.Ten</div>
                             <div class="small text-muted mt-1">Tầng @(room.Tang?.ToString() ?? "—") · @room.MaLoaiPhongNavigation?.GiaCoBan.ToString("N0") đ/đêm</div>
+                            <div class="small text-muted" style="font-size: 0.72rem;">
+                                <i class="bi bi-people me-1"></i>Tối đa @(room.MaLoaiPhongNavigation?.SoNguoiLonToiDa ?? 2) NL, @(room.MaLoaiPhongNavigation?.SoTreEmToiDa ?? 1) TE
+                            </div>
                             <div class="mt-2"><StatusBadge Status="@RoomBadgeStatus(room)" /></div>
-                            @if (ready)
-                            {
-                                <button class="hotel-btn hotel-btn-primary w-100 mt-3 py-1" @onclick="() => OpenWalkIn(room)">
-                                    <i class="bi bi-person-plus"></i> Nhận khách
-                                </button>
-                            }
+                            <div class="mt-auto pt-2">
+                                @if (ready)
+                                {
+                                    <button type="button" class="hotel-btn hotel-btn-primary w-100 py-1" @onclick="() => OpenWalkIn(room)">
+                                        <i class="bi bi-person-plus"></i> Nhận khách
+                                    </button>
+                                }
+                                else if (dirty)
+                                {
+                                    <button type="button" class="hotel-btn hotel-btn-outline w-100 py-1 small" @onclick="() => QuickMarkRoomCleanAsync(room)">
+                                        <i class="bi bi-stars text-success"></i> Đã dọn xong
+                                    </button>
+                                }
+                            </div>
                         </article>
                     </div>
                 }
@@ -121,52 +134,134 @@ else
     </div>
 </div>
 
-@if (showWalkInForm)
+@if (showWalkInForm && selectedRoom != null)
 {
-    <div class="hotel-card mb-4" id="walk-in-form">
-        <div class="hotel-card-header">
-            <div class="hotel-card-title"><i class="bi bi-person-walking text-primary"></i><span>Tạo Đơn Khách Vãng Lai</span></div>
-            <button type="button" class="hotel-btn hotel-btn-outline py-1" @onclick="CloseWalkIn">Đóng</button>
-        </div>
-        <div class="hotel-card-body">
-            <div class="alert alert-info py-2">
-                Phòng <strong>@selectedRoom?.SoPhong</strong> — @selectedRoom?.MaLoaiPhongNavigation?.Ten,
-                @selectedRoom?.MaLoaiPhongNavigation?.GiaCoBan.ToString("N0") đ/đêm. Đơn sẽ được tạo ở trạng thái chờ check-in.
-            </div>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label">Tên khách <span class="text-danger">*</span></label>
-                    <input class="hotel-input w-100" @bind="guestName" maxlength="255" autocomplete="name" />
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="background: rgba(15, 23, 42, 0.6); z-index: 2500;">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header text-white" style="background: #0F4C81;">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2">
+                        <i class="bi bi-person-walking text-warning"></i>
+                        <span>Tiếp Nhận Khách Trực Tiếp Tại Quầy — Phòng P.@selectedRoom.SoPhong</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" aria-label="Đóng" @onclick="CloseWalkIn"></button>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label">Số điện thoại <span class="text-danger">*</span></label>
-                    <input class="hotel-input w-100" @bind="guestPhone" maxlength="20" inputmode="tel" autocomplete="tel" />
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Email</label>
-                    <input class="hotel-input w-100" type="email" @bind="guestEmail" maxlength="255" autocomplete="email" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Ngày nhận</label>
-                    <input class="hotel-input w-100" type="date" @bind="checkInDate" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Ngày trả</label>
-                    <input class="hotel-input w-100" type="date" @bind="checkOutDate" />
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Ghi chú</label>
-                    <input class="hotel-input w-100" @bind="bookingNote" maxlength="500" />
-                </div>
-                <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <span class="text-muted">Tạm tính tiền phòng: <strong class="text-primary">@EstimatedRoomTotal.ToString("N0") đ</strong></span>
-                    <button class="hotel-btn hotel-btn-primary" disabled="@isSaving" @onclick="CreateWalkInAsync">
-                        @if (isSaving)
-                        {
-                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
-                        }
-                        <i class="bi bi-check-lg"></i> Tạo đơn tại quầy
-                    </button>
+                <div class="modal-body p-4">
+                    <div class="alert alert-info py-2 px-3 small d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <i class="bi bi-door-open-fill me-1"></i>
+                            Phòng <strong>P.@selectedRoom.SoPhong</strong> — <strong>@selectedRoom.MaLoaiPhongNavigation?.Ten</strong>
+                            (Đơn giá: <strong>@selectedRoom.MaLoaiPhongNavigation?.GiaCoBan.ToString("N0") đ/đêm</strong> ·
+                            Sức chứa: <strong>@(selectedRoom.MaLoaiPhongNavigation?.SoNguoiLonToiDa ?? 2) người lớn, @(selectedRoom.MaLoaiPhongNavigation?.SoTreEmToiDa ?? 1) trẻ em</strong>)
+                        </div>
+                        <button type="button" class="btn btn-sm btn-light border py-0 px-2 fw-semibold" style="font-size: 0.75rem;" @onclick="FillSampleWalkInGuest">
+                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Điền mẫu nhanh
+                        </button>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(walkInModalError))
+                    {
+                        <div class="alert alert-danger py-2 px-3 small mb-3">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> @walkInModalError
+                        </div>
+                    }
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-bold">Họ và tên khách <span class="text-danger">*</span></label>
+                            <input class="hotel-input w-100" placeholder="VD: Nguyễn Minh Tuấn" @bind="guestName" maxlength="255" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-bold">Số điện thoại <span class="text-danger">*</span></label>
+                            <input class="hotel-input w-100" placeholder="VD: 0905123456" @bind="guestPhone" maxlength="20" inputmode="tel" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-bold">CCCD / Hộ chiếu</label>
+                            <input class="hotel-input w-100" placeholder="VD: 048099001234" @bind="guestIdentityCard" maxlength="30" />
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-bold">Email liên hệ</label>
+                            <input class="hotel-input w-100" type="email" placeholder="khach@gmail.com" @bind="guestEmail" maxlength="255" />
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold">Số người lớn *</label>
+                            <input class="hotel-input w-100" type="number" min="1" max="@((selectedRoom.MaLoaiPhongNavigation?.SoNguoiLonToiDa ?? 2) + 2)" @bind="walkInAdults" />
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold">Số trẻ em</label>
+                            <input class="hotel-input w-100" type="number" min="0" max="@((selectedRoom.MaLoaiPhongNavigation?.SoTreEmToiDa ?? 1) + 2)" @bind="walkInChildren" />
+                        </div>
+
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold">Ngày nhận phòng *</label>
+                            <input class="hotel-input w-100" type="date" @bind="checkInDate" />
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold">Ngày trả phòng *</label>
+                            <input class="hotel-input w-100" type="date" @bind="checkOutDate" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-bold">Thu trước / Đặt cọc tại quầy (đ)</label>
+                            <input class="hotel-input w-100" type="number" min="0" step="50000" @bind="walkInDeposit" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-bold mb-1">Chế độ tiếp nhận tại quầy *</label>
+                            <div class="row g-2">
+                                <div class="col-12 col-md-6">
+                                    <div class="p-2 px-3 rounded-3 border @(checkInImmediately ? "border-primary bg-primary bg-opacity-10" : "bg-white")"
+                                         style="cursor: pointer;"
+                                         @onclick="() => checkInImmediately = true">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span class="fw-bold small text-dark"><i class="bi bi-key-fill text-primary me-1"></i> Nhận phòng vào ở ngay (Check-in)</span>
+                                            <input type="radio" class="form-check-input" checked="@checkInImmediately" @onchange="() => checkInImmediately = true" />
+                                        </div>
+                                        <small class="text-muted d-block">Giao chìa khóa ngay, phòng chuyển sang trạng thái <strong>Khách đang ở</strong>.</small>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <div class="p-2 px-3 rounded-3 border @(!checkInImmediately ? "border-warning bg-warning bg-opacity-10" : "bg-white")"
+                                         style="cursor: pointer;"
+                                         @onclick="() => checkInImmediately = false">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <span class="fw-bold small text-dark"><i class="bi bi-bookmark-check-fill text-warning me-1"></i> Giữ phòng chờ nhận sau</span>
+                                            <input type="radio" class="form-check-input" checked="@(!checkInImmediately)" @onchange="() => checkInImmediately = false" />
+                                        </div>
+                                        <small class="text-muted d-block">Tạo đơn đặt tại quầy, chờ khách làm thủ tục check-in tại mục Nhận &amp; Trả Phòng.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-bold">Ghi chú lễ tân</label>
+                            <input class="hotel-input w-100" placeholder="VD: Khách nhận phòng trực tiếp tại quầy, yêu cầu thêm gối..." @bind="bookingNote" maxlength="500" />
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 border mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: #F8FAFC;">
+                        <div>
+                            <div class="small text-muted">
+                                Thời gian lưu trú: <strong>@checkInDate.ToString("dd/MM/yyyy") → @checkOutDate.ToString("dd/MM/yyyy")</strong>
+                                (@Math.Max(1, (checkOutDate.Date - checkInDate.Date).Days) đêm · @walkInAdults người lớn, @walkInChildren trẻ em)
+                            </div>
+                            <div class="fw-bold text-primary fs-6">
+                                Tổng tiền phòng tạm tính: @EstimatedRoomTotal.ToString("N0") đ
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="hotel-btn hotel-btn-outline" disabled="@isSaving" @onclick="CloseWalkIn">Hủy</button>
+                            <button type="button" class="hotel-btn hotel-btn-primary fw-bold px-4" disabled="@isSaving" @onclick="CreateWalkInAsync">
+                                @if (isSaving)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                }
+                                <i class="bi bi-check2-circle me-1"></i>
+                                @(checkInImmediately ? "Nhận Khách & Giao Phòng Ngay" : "Tạo Đơn Giữ Phòng Tại Quầy")
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -222,13 +317,19 @@ else
     private bool showWalkInForm;
     private string? errorMessage;
     private string? successMessage;
+    private string? walkInModalError;
     private string floorFilter = "";
     private string statusFilter = "";
     private string searchBooking = "";
     private string guestName = "";
     private string guestPhone = "";
+    private string guestIdentityCard = "";
     private string guestEmail = "";
     private string bookingNote = "";
+    private int walkInAdults = 2;
+    private int walkInChildren = 0;
+    private decimal walkInDeposit = 0;
+    private bool checkInImmediately = true;
     private DateTime checkInDate = DateTime.Today;
     private DateTime checkOutDate = DateTime.Today.AddDays(1);
     private Phong? selectedRoom;
@@ -241,10 +342,12 @@ else
     private int walkInCount;
     private decimal EstimatedRoomTotal => selectedRoom?.MaLoaiPhongNavigation == null
         ? 0
-        : Math.Max(0, (checkOutDate.Date - checkInDate.Date).Days) * selectedRoom.MaLoaiPhongNavigation.GiaCoBan;
+        : Math.Max(1, (checkOutDate.Date - checkInDate.Date).Days) * selectedRoom.MaLoaiPhongNavigation.GiaCoBan;
     private IEnumerable<int> floors => rooms.Where(r => r.Tang.HasValue).Select(r => r.Tang!.Value).Distinct().OrderBy(x => x);
 
     private int selectedBranchId = 0;
+
+    private List<ChiNhanh> branches = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -252,6 +355,7 @@ else
         {
             selectedBranchId = Session.CurrentUser.MaChiNhanh;
         }
+        branches = await Db.ChiNhanhs.AsNoTracking().Where(c => c.DangHoatDong).OrderBy(c => c.MaId).ToListAsync();
         await LoadDataAsync();
     }
 
@@ -323,38 +427,86 @@ else
         selectedRoom = room;
         guestName = "";
         guestPhone = "";
+        guestIdentityCard = "";
         guestEmail = "";
         bookingNote = "";
+        walkInAdults = Math.Min(2, room.MaLoaiPhongNavigation?.SoNguoiLonToiDa ?? 2);
+        walkInChildren = 0;
+        walkInDeposit = 0;
+        checkInImmediately = true;
         checkInDate = DateTime.Today;
         checkOutDate = DateTime.Today.AddDays(1);
+        walkInModalError = null;
         showWalkInForm = true;
         errorMessage = null;
         successMessage = null;
+    }
+
+    private void FillSampleWalkInGuest()
+    {
+        guestName = "Trần Hoàng Nam (Walk-in)";
+        guestPhone = "0905889900";
+        guestIdentityCard = "048095006868";
+        guestEmail = "hoangnam.walkin@gmail.com";
+        bookingNote = "Khách nhận phòng trực tiếp tại quầy lễ tân";
+        walkInModalError = null;
     }
 
     private void CloseWalkIn()
     {
         showWalkInForm = false;
         selectedRoom = null;
+        walkInModalError = null;
+    }
+
+    private async Task QuickMarkRoomCleanAsync(Phong roomItem)
+    {
+        errorMessage = null;
+        successMessage = null;
+        try
+        {
+            var dbRoom = await Db.Phongs.FirstOrDefaultAsync(p => p.MaId == roomItem.MaId);
+            if (dbRoom != null)
+            {
+                dbRoom.TrangThaiVeSinh = "Clean";
+                if (dbRoom.TrangThai is "NeedCleaning" or "Dirty" or "don_dep")
+                {
+                    dbRoom.TrangThai = "Available";
+                }
+                await Db.SaveChangesAsync();
+                successMessage = $"Đã xác nhận dọn vệ sinh xong phòng P.{dbRoom.SoPhong}. Phòng đã sẵn sàng nhận khách!";
+                await LoadDataAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Không thể cập nhật trạng thái phòng: {ex.Message}";
+        }
     }
 
     private async Task CreateWalkInAsync()
     {
         errorMessage = null;
         successMessage = null;
+        walkInModalError = null;
         if (selectedRoom == null || string.IsNullOrWhiteSpace(guestName) || string.IsNullOrWhiteSpace(guestPhone))
         {
-            errorMessage = "Vui lòng chọn phòng và nhập tên, số điện thoại khách.";
+            walkInModalError = "Vui lòng nhập đầy đủ Họ tên và Số điện thoại của khách nhận phòng.";
             return;
         }
         if (guestEmail.Length > 0 && !System.Net.Mail.MailAddress.TryCreate(guestEmail, out _))
         {
-            errorMessage = "Địa chỉ email không hợp lệ.";
+            walkInModalError = "Địa chỉ email không hợp lệ.";
             return;
         }
         if (checkInDate.Date < DateTime.Today || checkOutDate.Date <= checkInDate.Date)
         {
-            errorMessage = "Ngày trả phòng phải sau ngày nhận và ngày nhận không được ở quá khứ.";
+            walkInModalError = "Ngày trả phòng phải sau ngày nhận và ngày nhận không được ở quá khứ.";
+            return;
+        }
+        if (walkInAdults < 1)
+        {
+            walkInModalError = "Số người lớn phải từ 1 người trở lên.";
             return;
         }
 
@@ -363,76 +515,110 @@ else
         {
             await using (var transaction = await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable))
             {
-            var room = await Db.Phongs.Include(p => p.MaLoaiPhongNavigation)
-                .FirstOrDefaultAsync(p => p.MaId == selectedRoom.MaId);
-            if (room == null || !IsReady(room))
-                throw new InvalidOperationException("Phòng vừa được cập nhật hoặc chưa sẵn sàng. Vui lòng tải lại sơ đồ.");
+                var room = await Db.Phongs.Include(p => p.MaLoaiPhongNavigation)
+                    .FirstOrDefaultAsync(p => p.MaId == selectedRoom.MaId);
+                if (room == null || !IsReady(room))
+                    throw new InvalidOperationException("Phòng vừa được cập nhật hoặc chưa sẵn sàng. Vui lòng tải lại sơ đồ.");
 
-            var conflicts = await Db.ChiTietDatPhongs.AnyAsync(ct =>
-                ct.MaPhong == room.MaId
-                && ct.TrangThai != "Cancelled" && ct.TrangThai != "cancelled"
-                && ct.TrangThai != "CheckedOut" && ct.TrangThai != "checked_out"
-                && ct.NgayNhanPhongDuKien < checkOutDate.Date
-                && ct.NgayTraPhongDuKien > checkInDate.Date);
-            if (conflicts)
-                throw new InvalidOperationException("Phòng đã có đơn đặt trùng khoảng ngày này.");
+                var conflicts = await Db.ChiTietDatPhongs.AnyAsync(ct =>
+                    ct.MaPhong == room.MaId
+                    && ct.TrangThai != "Cancelled" && ct.TrangThai != "cancelled"
+                    && ct.TrangThai != "CheckedOut" && ct.TrangThai != "checked_out"
+                    && ct.NgayNhanPhongDuKien < checkOutDate.Date
+                    && ct.NgayTraPhongDuKien > checkInDate.Date);
+                if (conflicts)
+                    throw new InvalidOperationException("Phòng đã có đơn đặt trùng khoảng ngày này.");
 
-            var now = DateTime.UtcNow;
-            var nights = (checkOutDate.Date - checkInDate.Date).Days;
-            var total = room.MaLoaiPhongNavigation.GiaCoBan * nights;
+                var now = DateTime.UtcNow;
+                var nights = Math.Max(1, (checkOutDate.Date - checkInDate.Date).Days);
+                var total = room.MaLoaiPhongNavigation.GiaCoBan * nights;
+                var deposit = Math.Clamp(walkInDeposit, 0, total);
+                var bookingStatus = checkInImmediately ? "CheckedIn" : "Confirmed";
+                var detailStatus = checkInImmediately ? "CheckedIn" : "Pending";
+                var roomNextStatus = checkInImmediately ? "Occupied" : "Reserved";
 
-            var booking = new DatPhong
-            {
-                MaDatPhong = $"WI{now:yyMMddHHmmss}{Guid.NewGuid():N}",
-                MaChiNhanh = room.MaChiNhanh,
-                TenKhach = guestName.Trim(),
-                Sdtkhach = guestPhone.Trim(),
-                EmailKhach = string.IsNullOrWhiteSpace(guestEmail) ? null : guestEmail.Trim(),
-                KenhDatPhong = "walk_in",
-                TrangThai = "Pending",
-                TongTien = total,
-                TienDatCoc = 0,
-                GhiChu = string.IsNullOrWhiteSpace(bookingNote) ? null : bookingNote.Trim(),
-                NgayTao = now,
-                NgayCapNhat = now
-            };
-            Db.DatPhongs.Add(booking);
-            await Db.SaveChangesAsync();
+                var noteParts = new List<string>
+                {
+                    $"Walk-in tại quầy ({walkInAdults} người lớn, {walkInChildren} trẻ em)"
+                };
+                if (!string.IsNullOrWhiteSpace(guestIdentityCard))
+                    noteParts.Add($"CCCD: {guestIdentityCard.Trim()}");
+                if (!string.IsNullOrWhiteSpace(bookingNote))
+                    noteParts.Add(bookingNote.Trim());
 
-            Db.ChiTietDatPhongs.Add(new ChiTietDatPhong
-            {
-                MaDatPhong = booking.MaId,
-                MaPhong = room.MaId,
-                MaLoaiPhong = room.MaLoaiPhong,
-                NgayNhanPhongDuKien = checkInDate.Date,
-                NgayTraPhongDuKien = checkOutDate.Date,
-                GiaMoiDem = room.MaLoaiPhongNavigation.GiaCoBan,
-                TrangThai = "Pending"
-            });
-            Db.HoaDons.Add(new HoaDon
-            {
-                MaDatPhong = booking.MaId,
-                TongTienPhong = total,
-                TongTienDichVu = 0,
-                TienGiamGia = 0,
-                TienThue = 0,
-                TienPhuThu = 0,
-                TongThanhToan = total,
-                TrangThai = "Pending",
-                NgayTao = now
-            });
-            room.TrangThai = "Reserved";
-            await Db.SaveChangesAsync();
-            await transaction.CommitAsync();
+                var booking = new DatPhong
+                {
+                    MaDatPhong = $"DP-WI-{now:yyMMddHHmmss}",
+                    MaChiNhanh = room.MaChiNhanh,
+                    TenKhach = guestName.Trim(),
+                    Sdtkhach = guestPhone.Trim(),
+                    EmailKhach = string.IsNullOrWhiteSpace(guestEmail) ? null : guestEmail.Trim(),
+                    KenhDatPhong = "walk_in",
+                    TrangThai = bookingStatus,
+                    TongTien = total,
+                    TienDatCoc = deposit,
+                    GhiChu = string.Join(" · ", noteParts),
+                    NgayTao = now,
+                    NgayCapNhat = now
+                };
+                Db.DatPhongs.Add(booking);
+                await Db.SaveChangesAsync();
 
-            successMessage = $"Đã tạo đơn walk-in {booking.MaDatPhong}. Có thể tiếp tục check-in cho khách.";
+                Db.ChiTietDatPhongs.Add(new ChiTietDatPhong
+                {
+                    MaDatPhong = booking.MaId,
+                    MaPhong = room.MaId,
+                    MaLoaiPhong = room.MaLoaiPhong,
+                    NgayNhanPhongDuKien = checkInDate.Date,
+                    NgayTraPhongDuKien = checkOutDate.Date,
+                    ThoiGianNhanPhongThucTe = checkInImmediately ? now : null,
+                    GiaMoiDem = room.MaLoaiPhongNavigation.GiaCoBan,
+                    TrangThai = detailStatus
+                });
+
+                var hoaDon = new HoaDon
+                {
+                    MaDatPhong = booking.MaId,
+                    TongTienPhong = total,
+                    TongTienDichVu = 0,
+                    TienGiamGia = 0,
+                    TienThue = 0,
+                    TienPhuThu = 0,
+                    TongThanhToan = total,
+                    TrangThai = "Pending",
+                    NgayTao = now
+                };
+                Db.HoaDons.Add(hoaDon);
+                await Db.SaveChangesAsync();
+
+                if (deposit > 0)
+                {
+                    Db.ThanhToans.Add(new ThanhToan
+                    {
+                        MaHoaDon = hoaDon.MaId,
+                        PhuongThucThanhToan = "Cash",
+                        SoTienDaThanhToan = deposit,
+                        MaGiaoDich = $"WI-COC-{booking.MaDatPhong}",
+                        TrangThai = "Success",
+                        NgayThanhToan = now
+                    });
+                }
+
+                room.TrangThai = roomNextStatus;
+                await Db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                successMessage = checkInImmediately
+                    ? $"Đã nhận khách & giao phòng P.{room.SoPhong} thành công (Mã đơn: {booking.MaDatPhong} — Khách: {booking.TenKhach})."
+                    : $"Đã tạo đơn giữ phòng tại quầy P.{room.SoPhong} (Mã đơn: {booking.MaDatPhong}).";
             }
             CloseWalkIn();
             await LoadDataAsync();
         }
         catch (Exception ex)
         {
-            errorMessage = $"Không thể tạo đơn walk-in: {ex.Message}";
+            walkInModalError = $"Không thể tiếp nhận khách: {ex.Message}";
+            errorMessage = walkInModalError;
         }
         finally
         {

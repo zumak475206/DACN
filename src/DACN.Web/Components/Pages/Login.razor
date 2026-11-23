@@ -52,18 +52,18 @@
                     {
                         <!-- FORM ĐĂNG NHẬP -->
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Địa chỉ Email</label>
+                            <label for="login-email-input" class="form-label small fw-bold">Địa chỉ Email</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
-                                <input type="email" class="form-control hotel-input" placeholder="Nhập địa chỉ email của bạn" @bind="emailInput" />
+                                <input id="login-email-input" type="email" class="form-control hotel-input" placeholder="Nhập địa chỉ email của bạn" @bind="emailInput" @bind:event="oninput" @onkeydown="HandleLoginKeyDown" />
                             </div>
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label small fw-bold">Mật khẩu</label>
+                            <label for="login-password-input" class="form-label small fw-bold">Mật khẩu</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
-                                <input type="password" class="form-control hotel-input" placeholder="Nhập mật khẩu" @bind="passwordInput" />
+                                <input id="login-password-input" type="password" class="form-control hotel-input" placeholder="Nhập mật khẩu" @bind="passwordInput" @bind:event="oninput" @onkeydown="HandleLoginKeyDown" />
                             </div>
                         </div>
 
@@ -113,42 +113,42 @@
                     {
                         <!-- FORM ĐĂNG KÝ -->
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                            <label for="reg-fullname-input" class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
-                                <input type="text" class="form-control hotel-input" placeholder="Nguyễn Văn A" @bind="regHoTen" />
+                                <input id="reg-fullname-input" type="text" class="form-control hotel-input" placeholder="Nguyễn Văn A" @bind="regHoTen" @bind:event="oninput" @onkeydown="HandleRegisterKeyDown" />
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Địa chỉ Email <span class="text-danger">*</span></label>
+                            <label for="reg-email-input" class="form-label small fw-bold">Địa chỉ Email <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
-                                <input type="email" class="form-control hotel-input" placeholder="tenban@gmail.com" @bind="regEmail" />
+                                <input id="reg-email-input" type="email" class="form-control hotel-input" placeholder="tenban@gmail.com" @bind="regEmail" @bind:event="oninput" @onkeydown="HandleRegisterKeyDown" />
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Số điện thoại</label>
+                            <label for="reg-phone-input" class="form-label small fw-bold">Số điện thoại</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-telephone"></i></span>
-                                <input type="tel" class="form-control hotel-input" placeholder="0905 123 456" @bind="regSoDienThoai" />
+                                <input id="reg-phone-input" type="tel" class="form-control hotel-input" placeholder="0905 123 456" @bind="regSoDienThoai" @bind:event="oninput" @onkeydown="HandleRegisterKeyDown" />
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold">Mật khẩu <span class="text-danger">*</span></label>
+                            <label for="reg-password-input" class="form-label small fw-bold">Mật khẩu <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
-                                <input type="password" class="form-control hotel-input" placeholder="Tối thiểu 6 ký tự" @bind="regMatKhau" />
+                                <input id="reg-password-input" type="password" class="form-control hotel-input" placeholder="Tối thiểu 6 ký tự" @bind="regMatKhau" @bind:event="oninput" @onkeydown="HandleRegisterKeyDown" />
                             </div>
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label small fw-bold">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                            <label for="reg-confirm-input" class="form-label small fw-bold">Xác nhận mật khẩu <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-check2-shield"></i></span>
-                                <input type="password" class="form-control hotel-input" placeholder="Nhập lại mật khẩu" @bind="regXacNhanMatKhau" />
+                                <input id="reg-confirm-input" type="password" class="form-control hotel-input" placeholder="Nhập lại mật khẩu" @bind="regXacNhanMatKhau" @bind:event="oninput" @onkeydown="HandleRegisterKeyDown" />
                             </div>
                         </div>
 
@@ -208,6 +208,22 @@
     {
         isRegisterMode = register;
         loginMessage = "";
+    }
+
+    private async Task HandleLoginKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await HandleLoginAsync();
+        }
+    }
+
+    private async Task HandleRegisterKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await HandleRegisterAsync();
+        }
     }
 
     private async Task HandleLoginAsync()

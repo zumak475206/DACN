@@ -557,6 +557,19 @@ else
                     return;
                 }
 
+                // Tự động tra cứu GPS nếu người dùng chưa bấm nút tra GPS thủ công
+                if (formBranchLat == 10.3460m && formBranchLng == 107.0843m &&
+                    !formBranchCity.Contains("Vũng Tàu", StringComparison.OrdinalIgnoreCase))
+                {
+                    var autoGeo = await GeoService.TraCuuToaDoTuDiaChiAsync(formBranchAddress, formBranchCity);
+                    if (autoGeo.HasValue)
+                    {
+                        formBranchLat = (decimal)autoGeo.Value.Lat;
+                        formBranchLng = (decimal)autoGeo.Value.Lng;
+                        formBranchRegion = autoGeo.Value.VungMien;
+                    }
+                }
+
                 var newBranch = new ChiNhanh
                 {
                     MaChiNhanhCode = formBranchCode.Trim().ToUpper(),
@@ -576,7 +589,28 @@ else
 
                 Db.ChiNhanhs.Add(newBranch);
                 await Db.SaveChangesAsync();
-                statusMessage = $"Đã mở thêm chi nhánh mới '{newBranch.TenChiNhanh}' thành công!";
+
+                // Tự động khởi tạo 1 Hạng phòng tiêu chuẩn cho chi nhánh mới để khách hàng có thể đặt phòng ngay trên Web
+                var defaultRoomType = new LoaiPhong
+                {
+                    Ten = $"Phòng Deluxe {newBranch.TenChiNhanh}",
+                    DuongDanRutGon = $"deluxe-{newBranch.MaChiNhanhCode.ToLowerInvariant()}-{newBranch.MaId}",
+                    GiaCoBan = 750_000m,
+                    SoNguoiLonToiDa = 2,
+                    SoTreEmToiDa = 1,
+                    DienTichM2 = 35,
+                    LoaiGiuong = "1 Giường King",
+                    HuongNhin = $"Hướng cảnh quan {newBranch.TinhThanh}",
+                    MoTa = $"Không gian nghỉ dưỡng hiện đại tại {newBranch.TenChiNhanh} ({newBranch.DiaChiChiTiet}).",
+                    NoiDung = $"Đầy đủ tiện nghi tiêu chuẩn tại {newBranch.TenChiNhanh}.",
+                    DangHoatDong = true,
+                    MaChiNhanh = newBranch.MaId,
+                    NgayTao = DateTime.UtcNow
+                };
+                Db.LoaiPhongs.Add(defaultRoomType);
+                await Db.SaveChangesAsync();
+
+                statusMessage = $"Đã mở thêm chi nhánh mới '{newBranch.TenChiNhanh}' (GPS: {newBranch.ViDo:F4}, {newBranch.KinhDo:F4}) kèm hạng phòng mặc định thành công!";
                 isError = false;
             }
 

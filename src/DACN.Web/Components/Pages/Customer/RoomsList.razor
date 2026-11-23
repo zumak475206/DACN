@@ -8,42 +8,52 @@
     <div class="text-center mb-5">
         <span class="text-primary fw-bold small text-uppercase" style="letter-spacing: 1px;">Khám Phá Phòng Nghỉ Chuẩn 5 Sao Toàn Chuỗi</span>
         <h2 class="fw-bold text-dark">Danh Mục Hạng Phòng Nghỉ Dưỡng</h2>
-        <p class="text-muted small mx-auto" style="max-width: 600px;">
-            Mỗi căn phòng trong hệ thống BookingStay.AI đều được thiết kế tỉ mỉ với nội thất cao cấp, ban công ngắm nhìn biển Mỹ Khê (Đà Nẵng), đón hoàng hôn lãng mạn tại Bãi Trường (Phú Quốc) hoặc ngắm rừng thông thơ mộng (Đà Lạt).
+        <p class="text-muted small mx-auto" style="max-width: 640px;">
+            Mỗi căn phòng trong hệ thống chuỗi BookingStay.AI đều được thiết kế tỉ mỉ với nội thất cao cấp tại Đà Nẵng, Phú Quốc, Đà Lạt, Vũng Tàu, Củ Chi và Hải Phòng.
         </p>
 
-        <!-- Thanh chọn Điểm đến / Chi nhánh -->
-        <div class="d-inline-flex gap-2 p-1 bg-white border rounded-pill shadow-sm mt-3 flex-wrap justify-content-center">
-            <button type="button" class="btn btn-sm rounded-pill px-3 @(selectedBranchFilter == 0 ? "btn-primary fw-bold" : "btn-light text-muted")" @onclick="() => selectedBranchFilter = 0">
-                🏨 Tất Cả Điểm Đến
+        <!-- Thanh chọn Điểm đến / Chi nhánh động từ CSDL -->
+        <div class="d-inline-flex gap-2 p-2 bg-white border rounded-4 shadow-sm mt-3 flex-wrap justify-content-center" role="group" aria-label="Lọc theo chi nhánh điểm đến">
+            <button type="button"
+                    class="btn btn-sm rounded-pill px-3 @(selectedBranchFilter == 0 ? "btn-primary fw-bold" : "btn-light text-dark border")"
+                    @onclick="() => selectedBranchFilter = 0">
+                <i class="bi bi-buildings me-1"></i> Tất Cả Điểm Đến (@roomsList.Count)
             </button>
-            <button type="button" class="btn btn-sm rounded-pill px-3 @(selectedBranchFilter == 1 ? "btn-primary fw-bold" : "btn-light text-muted")" @onclick="() => selectedBranchFilter = 1">
-                🌊 GrandStay Đà Nẵng
-            </button>
-            <button type="button" class="btn btn-sm rounded-pill px-3 @(selectedBranchFilter == 2 ? "btn-info text-white fw-bold" : "btn-light text-muted")" @onclick="() => selectedBranchFilter = 2">
-                🌴 GrandStay Phú Quốc
-            </button>
-            <button type="button" class="btn btn-sm rounded-pill px-3 @(selectedBranchFilter == 3 ? "btn-success fw-bold" : "btn-light text-muted")" @onclick="() => selectedBranchFilter = 3">
-                🌲 GrandStay Đà Lạt
-            </button>
+            @foreach (var cn in branches)
+            {
+                var countInBranch = roomsList.Count(r => r.BranchId == cn.MaId);
+                <button type="button"
+                        class="btn btn-sm rounded-pill px-3 @(selectedBranchFilter == cn.MaId ? "btn-primary fw-bold" : "btn-light text-dark border")"
+                        @onclick="() => selectedBranchFilter = cn.MaId">
+                    <i class="bi bi-geo-alt-fill me-1 text-warning"></i> @cn.TenChiNhanh (@countInBranch)
+                </button>
+            }
         </div>
     </div>
 
     <!-- Bộ lọc phòng -->
     <div class="hotel-card p-3 mb-5 border shadow-sm">
-        <div class="row g-3 align-items-center">
+        <div class="row g-3 align-items-end">
             <div class="col-12 col-md-5">
-                <input type="text" class="hotel-input w-100" placeholder="Tìm theo tên phòng, tiện nghi, view..." @bind="searchQuery" @bind:event="oninput" />
+                <label for="room-search-input" class="form-label small fw-bold mb-1">Tìm kiếm hạng phòng</label>
+                <input id="room-search-input" type="search" class="hotel-input w-100" placeholder="Tìm theo tên phòng, chi nhánh, tiện nghi, view..." @bind="searchQuery" @bind:event="oninput" />
             </div>
             <div class="col-6 col-md-4">
-                <select class="hotel-select w-100" @bind="priceFilter">
+                <label for="room-price-filter" class="form-label small fw-bold mb-1">Khoảng giá mỗi đêm</label>
+                <select id="room-price-filter" class="hotel-select w-100" @bind="priceFilter">
                     <option value="0">Tất cả mức giá</option>
                     <option value="1">Dưới 1.000.000 đ / đêm</option>
                     <option value="2">Từ 1.000.000 đ trở lên</option>
                 </select>
             </div>
-            <div class="col-6 col-md-3 text-md-end text-muted small">
+            <div class="col-6 col-md-3 text-md-end text-muted small pb-2">
                 Hiển thị <strong>@FilteredRooms.Count()</strong> hạng phòng
+                @if (selectedBranchFilter > 0 || !string.IsNullOrWhiteSpace(searchQuery) || priceFilter != "0")
+                {
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 ms-2" @onclick="ResetRoomFilters">
+                        Xóa lọc
+                    </button>
+                }
             </div>
         </div>
     </div>
@@ -55,14 +65,17 @@
             <div class="col-12 text-center py-5">
                 <div class="text-muted fs-1 mb-2"><i class="bi bi-building-x"></i></div>
                 <h5 class="fw-bold text-secondary">Không tìm thấy hạng phòng phù hợp</h5>
-                <p class="text-muted small">Vui lòng thử đổi bộ lọc điểm đến hoặc mức giá khác.</p>
+                <p class="text-muted small mb-3">Vui lòng thử đổi bộ lọc điểm đến hoặc mức giá khác.</p>
+                <button type="button" class="btn btn-outline-primary btn-sm px-3" @onclick="ResetRoomFilters">
+                    Xem tất cả hạng phòng toàn chuỗi
+                </button>
             </div>
         }
         @foreach (var room in FilteredRooms)
         {
             <div class="col-12 col-md-6">
                 <div class="hotel-card border shadow-sm overflow-hidden h-100 d-flex flex-column flex-md-row">
-                    <div style="min-width: 240px; height: 220px; overflow: hidden;" class="position-relative">
+                    <div style="min-width: 240px; height: 235px; overflow: hidden; cursor: pointer;" class="position-relative" @onclick="() => OpenDetailModal(room)" title="Bấm để xem chi tiết hạng phòng">
                         <img src="@room.Image" alt="@room.Title" style="width: 100%; height: 100%; object-fit: cover;" />
                         <span class="badge position-absolute top-0 start-0 m-2 bg-primary">
                             @room.Size m²
@@ -70,14 +83,20 @@
                         <span class="badge position-absolute top-0 end-0 m-2 bg-dark bg-opacity-75 text-white border border-light">
                             <i class="bi bi-geo-alt-fill me-1 text-warning"></i>@room.Destination
                         </span>
+                        <span class="badge position-absolute bottom-0 start-0 m-2 bg-dark bg-opacity-75 text-white">
+                            <i class="bi bi-door-open me-1 text-warning"></i>Còn @room.AvailableCount phòng trống
+                        </span>
                     </div>
                     <div class="p-3 d-flex flex-column flex-grow-1">
-                        <div class="d-flex justify-content-between align-items-start mb-1">
-                            <h5 class="fw-bold text-dark mb-0">@room.Title</h5>
-                            <span class="fw-bold text-primary" style="font-size: 1.1rem;">@room.Price.ToString("N0") đ</span>
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h5 class="fw-bold text-dark mb-0" style="cursor: pointer;" @onclick="() => OpenDetailModal(room)">@room.Title</h5>
+                            <span class="fw-bold text-primary text-nowrap" style="font-size: 1.1rem;">@room.Price.ToString("N0") đ</span>
                         </div>
-                        <div class="small text-muted mb-1"><i class="bi bi-building me-1"></i>@room.BranchName</div>
-                        <small class="text-muted d-block mb-2">Giá cho 1 đêm (đã gồm thuế & phí)</small>
+                        <div class="small text-primary fw-semibold mb-1"><i class="bi bi-building me-1"></i>@room.BranchName</div>
+                        <div class="small text-secondary mb-1">
+                            <i class="bi bi-people-fill text-primary me-1"></i>Tối đa @room.MaxAdults người lớn, @room.MaxChildren trẻ em · @room.BedType
+                        </div>
+                        <small class="text-muted d-block mb-2">Giá cho 1 đêm (đã gồm thuế &amp; bữa sáng)</small>
                         <p class="small text-muted mb-3" style="line-height: 1.4;">@room.Desc</p>
 
                         <div class="d-flex flex-wrap gap-1 mb-3">
@@ -87,11 +106,16 @@
                             }
                         </div>
 
-                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                            <small class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Miễn phí hủy trước 48h</small>
-                            <a href="/#dat-phong" class="hotel-btn hotel-btn-accent py-1 px-3 small">
-                                Đặt Phòng Ngay
-                            </a>
+                        <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
+                            <small class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i> Miễn phí hủy trước 48h</small>
+                            <div class="d-flex gap-1">
+                                <button type="button" class="hotel-btn hotel-btn-outline py-1 px-2 small fw-semibold" @onclick="() => OpenDetailModal(room)">
+                                    <i class="bi bi-eye me-1"></i> Chi tiết
+                                </button>
+                                <a href="/?bookRoomId=@room.Id&branch=@room.BranchId#dat-phong" class="hotel-btn hotel-btn-primary py-1 px-3 small fw-bold">
+                                    <i class="bi bi-calendar-check me-1"></i> Đặt Phòng
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -99,6 +123,119 @@
         }
     </div>
 </div>
+
+@if (detailRoom != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" style="background: rgba(15, 23, 42, 0.65); z-index: 2500;">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header text-white" style="background: #003B95;">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">
+                            <i class="bi bi-door-open-fill text-warning me-2"></i>@detailRoom.Title
+                        </h5>
+                        <small class="text-light opacity-90">
+                            <i class="bi bi-geo-alt-fill text-warning me-1"></i>@detailRoom.BranchName (@detailRoom.Destination)
+                        </small>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" aria-label="Đóng" @onclick="() => detailRoom = null"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <div class="position-relative rounded-3 overflow-hidden border shadow-sm" style="height: 230px;">
+                                <img src="@detailRoom.Image" alt="@detailRoom.Title" style="width: 100%; height: 100%; object-fit: cover;" />
+                                <span class="badge position-absolute top-0 start-0 m-2 bg-primary">@detailRoom.Size m²</span>
+                                <span class="badge position-absolute top-0 end-0 m-2 bg-dark bg-opacity-75 text-white">@detailRoom.Destination</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-baseline mb-2 pb-2 border-bottom">
+                                    <span class="text-muted small">Giá tiêu chuẩn / đêm:</span>
+                                    <span class="fw-bold text-primary fs-4">@detailRoom.Price.ToString("N0") đ</span>
+                                </div>
+                                <div class="row g-2 small">
+                                    <div class="col-6">
+                                        <div class="p-2 rounded border bg-light">
+                                            <div class="text-muted" style="font-size: 0.72rem;">Diện tích</div>
+                                            <div class="fw-bold text-dark"><i class="bi bi-arrows-fullscreen text-primary me-1"></i>@detailRoom.Size m²</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded border bg-light">
+                                            <div class="text-muted" style="font-size: 0.72rem;">Sức chứa / phòng</div>
+                                            <div class="fw-bold text-dark"><i class="bi bi-people-fill text-primary me-1"></i>@detailRoom.MaxAdults NL · @detailRoom.MaxChildren TE</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded border bg-light">
+                                            <div class="text-muted" style="font-size: 0.72rem;">Loại giường</div>
+                                            <div class="fw-bold text-dark text-truncate" title="@detailRoom.BedType">@detailRoom.BedType</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded border bg-light">
+                                            <div class="text-muted" style="font-size: 0.72rem;">Tầm nhìn</div>
+                                            <div class="fw-bold text-dark text-truncate" title="@detailRoom.ViewType">@detailRoom.ViewType</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-2 p-2 rounded-3 border bg-success bg-opacity-10 border-success border-opacity-25 small">
+                                <span class="fw-semibold text-success">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Hiện còn <strong>@detailRoom.AvailableCount phòng</strong> sẵn sàng đặt trực tuyến
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="fw-bold text-dark mb-1"><i class="bi bi-info-circle-fill text-primary me-1"></i> Mô tả chi tiết hạng phòng</h6>
+                        <p class="small text-secondary mb-1">@detailRoom.Desc</p>
+                        @if (!string.IsNullOrWhiteSpace(detailRoom.FullContent) && detailRoom.FullContent != detailRoom.Desc)
+                        {
+                            <p class="small text-muted mb-0">@detailRoom.FullContent</p>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="fw-bold text-dark mb-2"><i class="bi bi-stars text-warning me-1"></i> Tiện nghi &amp; Đặc quyền</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var am in detailRoom.Amenities)
+                            {
+                                <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
+                                    <i class="bi bi-check2-circle text-success me-1"></i>@am
+                                </span>
+                            }
+                            <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
+                                <i class="bi bi-cup-hot-fill text-primary me-1"></i>Bao gồm Buffet sáng
+                            </span>
+                            <span class="badge bg-light text-dark border px-3 py-2 fw-normal">
+                                <i class="bi bi-shield-check text-success me-1"></i>Miễn phí hủy trước 48h
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 border small" style="background: #F8FAFC;">
+                        <div class="fw-bold text-dark"><i class="bi bi-building-check text-primary me-1"></i> Địa chỉ &amp; Liên hệ Chi nhánh</div>
+                        <div class="text-muted mt-1"><i class="bi bi-geo-alt me-1"></i>@detailRoom.BranchAddress</div>
+                        <div class="text-muted"><i class="bi bi-telephone me-1"></i>Hotline: <strong>@detailRoom.BranchPhone</strong> · Nhận phòng từ 14:00, Trả phòng trước 12:00</div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">Hỗ trợ chọn số lượng phòng &amp; số khách ở bước tiếp theo</span>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="() => detailRoom = null">Đóng</button>
+                        <a href="/?bookRoomId=@detailRoom.Id&branch=@detailRoom.BranchId#dat-phong" class="btn btn-primary fw-bold px-4" style="background: #006CE4;">
+                            <i class="bi bi-calendar-check me-1"></i> Đặt Hạng Phòng Này Ngay
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
     [SupplyParameterFromQuery(Name = "branch")]
@@ -108,45 +245,88 @@
     private string priceFilter = "0";
     private int selectedBranchFilter = 0;
 
-    protected override void OnParametersSet()
+    private List<ChiNhanh> branches = new();
+    private List<RoomCatalog> roomsList = new();
+    private RoomCatalog? detailRoom;
+
+    private void OpenDetailModal(RoomCatalog room)
     {
-        if (QueryBranchId is >= 1 and <= 3)
-        {
-            selectedBranchFilter = QueryBranchId.Value;
-        }
+        detailRoom = room;
     }
 
-    private record RoomCatalog(int Id, string Title, decimal Price, int Size, string Image, string Desc, List<string> Amenities, int BranchId, string BranchName, string Destination);
-
-    private List<RoomCatalog> roomsList = new();
+    private record RoomCatalog(
+        int Id,
+        string Title,
+        decimal Price,
+        int Size,
+        string Image,
+        string Desc,
+        List<string> Amenities,
+        int BranchId,
+        string BranchName,
+        string Destination,
+        int MaxAdults = 2,
+        int MaxChildren = 1,
+        string BedType = "1 Giường King",
+        string ViewType = "Hướng cảnh quan",
+        string FullContent = "",
+        string BranchAddress = "",
+        string BranchPhone = "1900 6868",
+        int AvailableCount = 3);
 
     private static readonly string[] DefaultImages =
     {
         "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80",
         "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=600&q=80",
         "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=600&q=80",
-        "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=600&q=80"
+        "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80"
     };
+
+    protected override void OnParametersSet()
+    {
+        if (QueryBranchId is > 0)
+        {
+            selectedBranchFilter = QueryBranchId.Value;
+        }
+    }
+
+    private void ResetRoomFilters()
+    {
+        selectedBranchFilter = 0;
+        searchQuery = "";
+        priceFilter = "0";
+    }
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
+            branches = await Db.ChiNhanhs
+                .AsNoTracking()
+                .Where(c => c.DangHoatDong)
+                .OrderBy(c => c.MaId)
+                .ToListAsync();
+
             var dbRoomTypes = await Db.LoaiPhongs
                 .AsNoTracking()
                 .Include(l => l.MaChiNhanhNavigation)
                 .Include(l => l.AnhPhongs)
                 .Include(l => l.MaTienNghis)
+                .Include(l => l.Phongs)
                 .Where(l => l.DangHoatDong)
                 .OrderBy(l => l.MaChiNhanh)
-                .ThenByDescending(l => l.GiaCoBan)
+                .ThenBy(l => l.GiaCoBan)
                 .ToListAsync();
 
             if (dbRoomTypes.Any())
             {
                 roomsList = dbRoomTypes.Select((lp, idx) =>
                 {
-                    var img = lp.AnhPhongs.FirstOrDefault()?.DuongDanAnh ?? DefaultImages[idx % DefaultImages.Length];
+                    var img = lp.AnhPhongs.FirstOrDefault()?.DuongDanAnh
+                              ?? lp.MaChiNhanhNavigation?.HinhAnhDaiDien
+                              ?? DefaultImages[idx % DefaultImages.Length];
                     var amenities = lp.MaTienNghis.Any()
                         ? lp.MaTienNghis.Select(t => t.Ten).ToList()
                         : new List<string>
@@ -159,12 +339,52 @@
                     var desc = !string.IsNullOrWhiteSpace(lp.MoTa)
                         ? lp.MoTa
                         : "Không gian nghỉ dưỡng chuẩn 5 sao với nội thất sang trọng và tiện nghi đầy đủ.";
-                    var branchId = lp.MaChiNhanh;
-                    var branchName = lp.MaChiNhanhNavigation?.TenChiNhanh ?? "GrandStay Đà Nẵng Beach Resort";
-                    var destination = lp.MaChiNhanhNavigation?.TinhThanh ?? (branchId == 2 ? "Phú Quốc" : branchId == 3 ? "Đà Lạt" : "Đà Nẵng");
+                    var branchId = lp.MaChiNhanh > 0 ? lp.MaChiNhanh : 1;
+                    var branchName = lp.MaChiNhanhNavigation?.TenChiNhanh ?? GoiYDuLichService.TenChiNhanhTuId(branchId);
+                    var destination = lp.MaChiNhanhNavigation?.TinhThanh ?? GoiYDuLichService.TenChiNhanhTuId(branchId);
+                    var availCount = lp.Phongs.Count(p => p.TrangThai is "Available" or "trong" or "available");
+                    var displayCount = Math.Max(1, availCount > 0 ? availCount : lp.Phongs.Count);
 
-                    return new RoomCatalog(lp.MaId, lp.Ten, lp.GiaCoBan, lp.DienTichM2 ?? 32, img, desc, amenities, branchId, branchName, destination);
+                    return new RoomCatalog(
+                        lp.MaId,
+                        lp.Ten,
+                        lp.GiaCoBan,
+                        lp.DienTichM2 ?? 35,
+                        img,
+                        desc,
+                        amenities,
+                        branchId,
+                        branchName,
+                        destination,
+                        Math.Max(1, lp.SoNguoiLonToiDa),
+                        Math.Max(0, lp.SoTreEmToiDa),
+                        !string.IsNullOrWhiteSpace(lp.LoaiGiuong) ? lp.LoaiGiuong : "1 Giường King",
+                        !string.IsNullOrWhiteSpace(lp.HuongNhin) ? lp.HuongNhin : $"Hướng {destination}",
+                        !string.IsNullOrWhiteSpace(lp.NoiDung) ? lp.NoiDung : desc,
+                        lp.MaChiNhanhNavigation?.DiaChiChiTiet ?? destination,
+                        lp.MaChiNhanhNavigation?.SoDienThoai ?? "1900 6868",
+                        displayCount);
                 }).ToList();
+            }
+
+            // Đảm bảo mọi chi nhánh đang hoạt động đều có ít nhất 1 hạng phòng hiển thị
+            foreach (var cn in branches)
+            {
+                if (!roomsList.Any(r => r.BranchId == cn.MaId))
+                {
+                    var fallbackId = dbRoomTypes.FirstOrDefault()?.MaId ?? 1;
+                    roomsList.Add(new RoomCatalog(
+                        fallbackId,
+                        $"Phòng Deluxe {cn.TenChiNhanh}",
+                        750_000m,
+                        35,
+                        cn.HinhAnhDaiDien ?? DefaultImages[cn.MaId % DefaultImages.Length],
+                        $"Phòng nghỉ tiêu chuẩn tại {cn.TenChiNhanh} ({cn.DiaChiChiTiet}).",
+                        new List<string> { "1 Giường King", $"View {cn.TinhThanh}", "Tối đa 2 người lớn", "Bữa sáng miễn phí" },
+                        cn.MaId,
+                        cn.TenChiNhanh,
+                        cn.TinhThanh));
+                }
             }
         }
         catch { }
@@ -172,6 +392,12 @@
 
     private IEnumerable<RoomCatalog> FilteredRooms => roomsList
         .Where(r => selectedBranchFilter == 0 || r.BranchId == selectedBranchFilter)
-        .Where(r => string.IsNullOrWhiteSpace(searchQuery) || r.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) || r.Desc.Contains(searchQuery, StringComparison.OrdinalIgnoreCase) || r.Destination.Contains(searchQuery, StringComparison.OrdinalIgnoreCase))
-        .Where(r => priceFilter == "0" || (priceFilter == "1" && r.Price < 1000000) || (priceFilter == "2" && r.Price >= 1000000));
+        .Where(r => string.IsNullOrWhiteSpace(searchQuery)
+                    || r.Title.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+                    || r.BranchName.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+                    || r.Desc.Contains(searchQuery, StringComparison.OrdinalIgnoreCase)
+                    || r.Destination.Contains(searchQuery, StringComparison.OrdinalIgnoreCase))
+        .Where(r => priceFilter == "0"
+                    || (priceFilter == "1" && r.Price < 1000000)
+                    || (priceFilter == "2" && r.Price >= 1000000));
 }

@@ -59,24 +59,22 @@
             <div class="fw-bold text-dark d-flex align-items-center me-2">
                 <i class="bi bi-buildings-fill text-primary me-2"></i> Chi Nhánh Khách Sạn:
             </div>
-            <div class="btn-group btn-group-sm flex-wrap" role="group">
+            <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Chọn chi nhánh khách sạn">
                 <button type="button" class="btn @(selectedBranchId == 0 ? "btn-dark fw-bold px-3" : "btn-outline-secondary px-3")" @onclick="() => SetBranch(0)">
                     🏨 Toàn Hệ Thống Chuỗi
                 </button>
-                <button type="button" class="btn @(selectedBranchId == 1 ? "btn-primary fw-bold px-3" : "btn-outline-primary px-3")" @onclick="() => SetBranch(1)">
-                    🌊 GrandStay Đà Nẵng
-                </button>
-                <button type="button" class="btn @(selectedBranchId == 2 ? "btn-info text-white fw-bold px-3" : "btn-outline-info px-3")" @onclick="() => SetBranch(2)">
-                    🌴 GrandStay Phú Quốc
-                </button>
-                <button type="button" class="btn @(selectedBranchId == 3 ? "btn-success fw-bold px-3" : "btn-outline-success px-3")" @onclick="() => SetBranch(3)">
-                    🌲 GrandStay Đà Lạt
-                </button>
+                @foreach (var cn in branchList)
+                {
+                    <button type="button" class="btn @(selectedBranchId == cn.MaId ? "btn-primary fw-bold px-3" : "btn-outline-primary px-3")" @onclick="() => SetBranch(cn.MaId)">
+                        @cn.TenChiNhanh
+                    </button>
+                }
             </div>
             @if (selectedBranchId > 0)
             {
+                var currentBranchName = branchList.FirstOrDefault(x => x.MaId == selectedBranchId)?.TenChiNhanh ?? GoiYDuLichService.TenChiNhanhTuId(selectedBranchId);
                 <span class="badge bg-warning text-dark px-2 py-1 ms-auto">
-                    <i class="bi bi-funnel-fill me-1"></i> Đang xem: @(selectedBranchId == 2 ? "GrandStay Phú Quốc" : selectedBranchId == 3 ? "GrandStay Đà Lạt" : "GrandStay Đà Nẵng")
+                    <i class="bi bi-funnel-fill me-1"></i> Đang xem: @currentBranchName
                 </span>
             }
             else
@@ -839,13 +837,13 @@ else if (activePerspective == "Manager")
                                         <td>
                                             <div class="d-flex align-items-center gap-1">
                                                 <div class="progress flex-grow-1" style="height: 6px;">
-                                                    <div class="progress-bar bg-danger" style="width: @(item.RiskProbability * 100)%"></div>
+                                                    <div class="progress-bar @(item.RiskProbability >= 60 ? "bg-danger" : item.RiskProbability >= 35 ? "bg-warning" : "bg-success")" style="width: @($"{Math.Clamp(item.RiskProbability, 3m, 100m):0}%")"></div>
                                                 </div>
-                                                <small class="fw-bold text-danger">@((item.RiskProbability * 100).ToString("F0"))%</small>
+                                                <small class="fw-bold @(item.RiskProbability >= 60 ? "text-danger" : item.RiskProbability >= 35 ? "text-warning" : "text-success")">@item.RiskProbability.ToString("N1")%</small>
                                             </div>
                                         </td>
                                         <td>
-                                            <span class="badge @(item.RiskLevel == "Cao" ? "bg-danger" : "bg-warning text-dark")">
+                                            <span class="badge @(item.RiskLevel == "Cao" ? "bg-danger" : item.RiskLevel == "Trung bình" ? "bg-warning text-dark" : "bg-success")">
                                                 @item.RiskLevel
                                             </span>
                                         </td>
@@ -1260,7 +1258,8 @@ else
         activePerspective = perspective;
     }
 
-    private int selectedBranchId = 0; // 0 = Toàn chuỗi, 1 = Đà Nẵng, 2 = Phú Quốc, 3 = Đà Lạt
+    private int selectedBranchId = 0; // 0 = Toàn chuỗi
+    private List<ChiNhanh> branchList = new();
 
     private async Task SetBranch(int branchId)
     {
@@ -1560,21 +1559,33 @@ else
                 churnQuery = churnQuery.Where(d => d.MaDatPhongNavigation.MaChiNhanh == effectiveBranchId);
             }
 
+            branchList = await Db.ChiNhanhs.AsNoTracking().Where(c => c.DangHoatDong).OrderBy(c => c.MaId).ToListAsync();
+
             var churnList = await churnQuery
                 .OrderByDescending(d => d.XacSuatHuyPhong)
                 .Take(5)
                 .ToListAsync();
 
-            highRiskBookings = churnList.Select(d => new ChurnRiskItem
+            highRiskBookings = churnList.Select(d =>
             {
-                BookingId = d.MaDatPhong,
-                BookingCode = d.MaDatPhongNavigation?.MaDatPhong ?? $"#DP-{d.MaDatPhong}",
-                GuestName = d.MaDatPhongNavigation?.TenKhach ?? "Khách vãng lai",
-                Total = d.MaDatPhongNavigation?.TongTien ?? 0,
-                RiskProbability = d.XacSuatHuyPhong,
-                RiskLevel = d.MucDoRuiRo,
-                MainFactor = d.YeuToChinh ?? "Thời gian đặt phòng xa",
-                CheckinDate = d.MaDatPhongNavigation?.ChiTietDatPhongs.FirstOrDefault()?.NgayNhanPhongDuKien ?? today
+                var pct = d.XacSuatHuyPhong <= 1m && d.XacSuatHuyPhong > 0m ? d.XacSuatHuyPhong * 100m : d.XacSuatHuyPhong;
+                var levelLabel = d.MucDoRuiRo?.ToLowerInvariant() switch
+                {
+                    "high" => "Cao",
+                    "medium" => "Trung bình",
+                    _ => "Thấp"
+                };
+                return new ChurnRiskItem
+                {
+                    BookingId = d.MaDatPhong,
+                    BookingCode = d.MaDatPhongNavigation?.MaDatPhong ?? $"#DP-{d.MaDatPhong}",
+                    GuestName = d.MaDatPhongNavigation?.TenKhach ?? "Khách vãng lai",
+                    Total = d.MaDatPhongNavigation?.TongTien ?? 0,
+                    RiskProbability = pct,
+                    RiskLevel = levelLabel,
+                    MainFactor = d.YeuToChinh ?? "Chưa đặt cọc hoặc đặt xa ngày",
+                    CheckinDate = d.MaDatPhongNavigation?.ChiTietDatPhongs.FirstOrDefault()?.NgayNhanPhongDuKien ?? today
+                };
             }).ToList();
 
             // 6. Dữ liệu Admin: Audit Logs & Tổng tài khoản

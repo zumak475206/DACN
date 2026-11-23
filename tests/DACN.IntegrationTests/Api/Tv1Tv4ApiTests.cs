@@ -220,6 +220,71 @@ public class Tv1Tv4ApiTests
     }
 
     [Fact]
+    public async Task Tv4_AiCancellationPrediction_ScoresBookingsAndReturns10FactorExplainableResults()
+    {
+        await using var factory = new DacnWebAppFactory();
+        factory.SeedDatabase(db =>
+        {
+            var now = DateTime.UtcNow;
+            var bk = new DatPhong
+            {
+                MaId = 901,
+                MaDatPhong = "BK-INT-OTA-901",
+                MaChiNhanh = 2,
+                TenKhach = "Khách Test Rủi Ro Hủy",
+                Sdtkhach = "0988776655",
+                KenhDatPhong = "ota",
+                TrangThai = "Pending",
+                TongTien = 6_500_000m,
+                TienDatCoc = 0m,
+                NgayTao = now.AddHours(-2),
+                NgayCapNhat = now.AddHours(-2)
+            };
+            bk.ChiTietDatPhongs.Add(new ChiTietDatPhong
+            {
+                MaId = 901,
+                MaDatPhong = 901,
+                MaLoaiPhong = 1,
+                NgayNhanPhongDuKien = now.AddDays(32),
+                NgayTraPhongDuKien = now.AddDays(36),
+                GiaMoiDem = 1_625_000m,
+                TrangThai = "Pending"
+            });
+            db.DatPhongs.Add(bk);
+        });
+
+        var client = factory.CreateClient();
+        var managerToken = CreateTestJwt(5, "Manager", Quyen.ViewDashboard, Quyen.ViewAIPredictions);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", managerToken);
+
+        // 1. Chạy chấm điểm rủi ro hủy phòng
+        var runResp = await client.PostAsync("api/v1/ai/du-doan-huy-phong/chay", null);
+        runResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 2. Lấy danh sách phân tích rủi ro hủy phòng XAI 10 yếu tố
+        var listResp = await client.GetAsync("api/v1/ai/du-doan-huy-phong");
+        listResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var listBody = await listResp.Content.ReadFromJsonAsync<ApiResponse<List<PhanTichRuiRoHuyPhongDto>>>();
+        listBody!.ThanhCong.Should().BeTrue();
+        listBody.DuLieu.Should().NotBeEmpty();
+
+        var target = listBody.DuLieu!.First(x => x.MaDatPhong == 901);
+        target.MucDoRuiRo.Should().Be("high");
+        target.XacSuatHuyPhong.Should().BeGreaterThanOrEqualTo(75m);
+        target.DanhSachYeuTo.Should().NotBeEmpty();
+        target.KhuyenNghiHanhDong.Should().NotBeNullOrWhiteSpace();
+        target.PhienBanMoHinh.Should().Be("xai-10factor-v2");
+
+        // 3. Lấy thống kê độ chính xác mô hình & doanh thu có nguy cơ hủy
+        var accResp = await client.GetAsync("api/v1/ai/do-chinh-xac");
+        accResp.StatusCode.Should().Be(HttpStatusCode.OK);
+        var accBody = await accResp.Content.ReadFromJsonAsync<ApiResponse<DanhGiaMoHinhHuyPhongDto>>();
+        accBody!.ThanhCong.Should().BeTrue();
+        accBody.DuLieu!.SoDonRuiRoCao.Should().BeGreaterThanOrEqualTo(1);
+        accBody.DuLieu.DoanhThuNguyCoCao.Should().BeGreaterThanOrEqualTo(6_500_000m);
+    }
+
+    [Fact]
     public async Task Rbac_Housekeeper_CannotCreateLoaiPhong_Returns403()
     {
         await using var factory = new DacnWebAppFactory();
